@@ -30,6 +30,81 @@ use sonium_wave::special::spherical::{
 use sonium_wave::special::{legendre_polynomials, legendre_polynomials_derivative};
 use std::f64::consts::PI;
 
+/// Pin for the 2026-12 high-cases sweep (4096) failure of
+/// `spherical_bessel_wronskian_and_recurrence` at x = 2.081600992670599,
+/// order 7: x sits near the first zero of j_1', so j_1'(x) ~ -5.9e-6 arises
+/// from cancellation of O(1) terms. The production derivative and the
+/// recurrence differed by 8.3e-14 absolute — pure rounding amplified by the
+/// cancellation — which a result-scale bound reports as a 1.4e-8 "relative"
+/// error. The recurrence bounds below are normalization-aware (operand
+/// scale), so this passes; reverting them to result-scale normalization
+/// makes this pin fail.
+#[test]
+fn pin_j_recurrence_near_zero_x_regression() {
+    let x = 2.081600992670599_f64;
+    let order = 7usize;
+    let j = spherical_bessel_j(order, x);
+    let jd = spherical_bessel_j_derivative(order, x);
+    for n in 1..order - 1 {
+        let lhs_j = jd[n];
+        let term_j = (n + 1) as f64 / x * j[n];
+        let rhs_j = j[n - 1] - term_j;
+        let scale_j = lhs_j
+            .abs()
+            .max(rhs_j.abs())
+            .max(j[n - 1].abs())
+            .max(term_j.abs())
+            .max(1e-15);
+        assert!(
+            (lhs_j - rhs_j).abs() / scale_j < 1e-11,
+            "j' recurrence failed at n={n}, x={x}: got {lhs_j}, expected {rhs_j}"
+        );
+    }
+}
+
+/// Argument-amplification-aware tolerance for the 3D Green scaling identity
+/// G(s*r, k/s) == G(r,k)/s. The identity is exact in real arithmetic, but
+/// the two sides form the phase argument differently — (k/s)*(s*r) vs k*r —
+/// so ~1 eps of relative rounding becomes an absolute phase error
+/// ~C*eps*(k*r) radians (k*r reaches ~350 in the generator's ranges), i.e.
+/// a value difference ~C*eps*(k*r)*||g_scaled||. A pure result-scale bound
+/// ignores this and fails at k*r=139 (2026-12 high-cases sweep: diff
+/// 1.35e-15 vs tol 1.04e-15; measured phase error 2.8e-14 rad ≈ 0.9*eps*
+/// k*r). 64*eps is a ~70x safety factor over the observation; a genuine
+/// scaling violation is O(1) relative and fails by ~11 orders of magnitude.
+fn green_3d_scaling_tolerance(k: f64, r: f64, g_scaled_norm: f64) -> f64 {
+    (64.0 * f64::EPSILON * (k * r) + 1e-13) * g_scaled_norm.max(1e-15)
+}
+
+/// Pin for the 2026-12 high-cases sweep (4096) failure of
+/// `greens_function_symmetry_reciprocity_and_scaling` (cc shrunk to
+/// sx=sy=sz=0, k=18.0794, scale=0.217065 → k*r = 139 rad). The scaling
+/// bound above is argument-amplification aware; reverting it to the old
+/// 1e-13*||g_xy|| result-scale bound makes this pin fail.
+#[test]
+fn pin_green_3d_scaling_phase_amplification_regression() {
+    let sx = 0.0_f64;
+    let sy = 0.0_f64;
+    let sz = 0.0_f64;
+    let dx = 4.952017115932073_f64;
+    let dy = 4.516914594008111_f64;
+    let dz = -3.766212619647106_f64;
+    let k = 18.079401316317263_f64;
+    let scale = 0.21706495523154512_f64;
+    let src = Point::new_3d(sx, sy, sz);
+    let fld = Point::new_3d(sx + dx, sy + dy, sz + dz);
+    let r = src.distance_to(&fld);
+    let g_xy = greens_function_3d(r, k);
+    let g_scaled = greens_function_3d(scale * r, k / scale);
+    let scale_diff = (g_scaled - g_xy / scale).norm();
+    let scale_tol = green_3d_scaling_tolerance(k, r, g_scaled.norm());
+    assert!(
+        scale_diff < scale_tol,
+        "3D Green scaling mismatch at pinned input: diff={scale_diff}, tol={scale_tol}, k_r={}",
+        k * r
+    );
+}
+
 proptest! {
     // Rubric item 4 (full-solve band 64-128): raised from 48 with a measured
     // runtime delta (baseline 0.02 s harness for 9 properties x 48 cases; see
@@ -191,11 +266,25 @@ proptest! {
             prop_assert_eq!(h[n].im, y[n]);
         }
 
-        // Three-term recurrence: j_{n-1} + j_{n+1} == (2n+1)/x * j_n
+        // Three-term recurrence: j_{n-1} + j_{n+1} == (2n+1)/x * j_n.
+        // All recurrence bounds below are cancellation-aware: normalized by
+        // the scale of the participating terms, never by the (possibly
+        // near-zero) result alone — near zeros of an identity the result
+        // shrinks while both sides stay O(1), and result-scale normalization
+        // turns rounding noise into a large "relative" error (2026-12
+        // high-cases sweep finding, pinned above). Adding the operand terms
+        // to the scale max is strictly looser than the old bound, so every
+        // previously passing case still passes; an O(1) derivative or
+        // recurrence corruption still fails by orders of magnitude.
         for n in 1..order - 1 {
             let lhs = j[n - 1] + j[n + 1];
             let rhs = (2 * n + 1) as f64 / x * j[n];
-            let scale = lhs.abs().max(rhs.abs()).max(1e-15);
+            let scale = lhs
+                .abs()
+                .max(rhs.abs())
+                .max(j[n - 1].abs())
+                .max(j[n + 1].abs())
+                .max(1e-15);
             prop_assert!(
                 (lhs - rhs).abs() / scale < 1e-11,
                 "j recurrence failed at n={n}, x={x}"
@@ -206,21 +295,36 @@ proptest! {
         // and identically for y_n. The Wronskian above is invariant under the
         // corruption j' -> j' + c*j, y' -> y' + c*y (the added terms cancel
         // in j*y' - j'*y), so it cannot catch that class of derivative bug;
-        // these recurrences pin each derivative independently. The y' bound
-        // is looser because at small x / high order the two terms cancel by
-        // a factor ~(2n+1)/x, amplifying rounding.
+        // these recurrences pin each derivative independently. Both bounds
+        // are operand-scale normalized (see the comment above): at small x /
+        // high order, and near zeros of j_n', the two terms cancel by a
+        // factor ~(2n+1)/x or more, amplifying rounding far above any
+        // result-relative bound. The y' bound is looser (1e-10) for that
+        // reason.
         for n in 1..order - 1 {
             let lhs_j = jd[n];
-            let rhs_j = j[n - 1] - (n + 1) as f64 / x * j[n];
-            let scale_j = lhs_j.abs().max(rhs_j.abs()).max(1e-15);
+            let term_j = (n + 1) as f64 / x * j[n];
+            let rhs_j = j[n - 1] - term_j;
+            let scale_j = lhs_j
+                .abs()
+                .max(rhs_j.abs())
+                .max(j[n - 1].abs())
+                .max(term_j.abs())
+                .max(1e-15);
             prop_assert!(
                 (lhs_j - rhs_j).abs() / scale_j < 1e-11,
                 "j' recurrence failed at n={n}, x={x}: got {lhs_j}, expected {rhs_j}"
             );
             if y[n].abs() < 1e100 && yd[n].abs() < 1e100 {
                 let lhs_y = yd[n];
-                let rhs_y = y[n - 1] - (n + 1) as f64 / x * y[n];
-                let scale_y = lhs_y.abs().max(rhs_y.abs()).max(1e-15);
+                let term_y = (n + 1) as f64 / x * y[n];
+                let rhs_y = y[n - 1] - term_y;
+                let scale_y = lhs_y
+                    .abs()
+                    .max(rhs_y.abs())
+                    .max(y[n - 1].abs())
+                    .max(term_y.abs())
+                    .max(1e-15);
                 prop_assert!(
                     (lhs_y - rhs_y).abs() / scale_y < 1e-10,
                     "y' recurrence failed at n={n}, x={x}: got {lhs_y}, expected {rhs_y}"
@@ -299,11 +403,20 @@ proptest! {
             "2D Green reciprocity: g2_xy={g2_xy:?} g2_yx={g2_yx:?}"
         );
 
-        // 3D scaling invariance: G(s*r, k/s) == G(r, k) / s
+        // 3D scaling invariance: G(s*r, k/s) == G(r, k) / s. The tolerance
+        // is argument-amplification aware (see green_3d_scaling_tolerance):
+        // the two sides form the phase at (k/s)*(s*r) vs k*r, so rounding
+        // in the argument (~eps relative) becomes an absolute phase error
+        // ~eps*(k*r) rad — at k*r = 139 that is a value difference of
+        // 1.35e-15 vs the old 1.04e-15 result-scale bound (sweep finding,
+        // pinned above).
         let g_scaled = greens_function_3d(scale * r, k / scale);
+        let scale_diff = (g_scaled - g_xy / scale).norm();
+        let scale_tol = green_3d_scaling_tolerance(k, r, g_scaled.norm());
         prop_assert!(
-            (g_scaled - g_xy / scale).norm() < 1e-13 * g_xy.norm().max(1e-15),
-            "3D Green scaling mismatch"
+            scale_diff < scale_tol,
+            "3D Green scaling mismatch: diff={scale_diff}, tol={scale_tol}, g_scaled={g_scaled:?}, g_xy={g_xy:?}, r={r}, k={k}, scale={scale}, k_r={}",
+            k * r
         );
 
         // Gradient antisymmetry: grad_y G(x, y) == -grad_x G(y, x)
