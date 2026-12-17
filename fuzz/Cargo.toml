@@ -24,6 +24,7 @@ sonium-solvers = { path = "../crates/sonium-solvers" }
 meshlang-ast = { path = "../crates/sonium-meshlang/crates/meshlang-ast" }
 sonium-materials = { path = "../crates/sonium-materials" }
 sonium-mesher = { path = "../crates/sonium-mesher", features = ["mshio"] }
+sonium-audio = { path = "../crates/sonium-audio" }
 
 [[bin]]
 name = "fastmath_sincos"
@@ -119,6 +120,13 @@ bench = false
 [[bin]]
 name = "msh_loader"
 path = "fuzz_targets/msh_loader.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "audio_filters"
+path = "fuzz_targets/audio_filters.rs"
 test = false
 doc = false
 bench = false

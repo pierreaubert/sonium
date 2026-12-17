@@ -301,7 +301,25 @@ impl<T: FilterFloat> Biquad<T> {
             });
         }
 
-        Ok(Self::new(filter_type, freq, srate, q, db_gain))
+        let filter = Self::new(filter_type, freq, srate, q, db_gain);
+        if !(filter.a1.is_finite()
+            && filter.a2.is_finite()
+            && filter.b0.is_finite()
+            && filter.b1.is_finite()
+            && filter.b2.is_finite())
+        {
+            let gain_factor = lit::<T>(10.0).powf(db_gain.abs() / lit(40.0));
+            if !gain_factor.is_finite() {
+                return Err(IirError::InvalidGain {
+                    gain_db: db_gain.to_f64().unwrap_or(0.0),
+                });
+            }
+            return Err(IirError::InvalidQ {
+                q: q.to_f64().unwrap_or(0.0),
+            });
+        }
+
+        Ok(filter)
     }
 
     /// Update filter parameters and recompute coefficients **without** resetting
