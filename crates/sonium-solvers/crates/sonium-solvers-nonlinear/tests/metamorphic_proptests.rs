@@ -27,7 +27,7 @@ fn scaled_sqrt_solve(scale: f64) -> impl Fn(&[f64], &[f64]) -> Result<Vec<f64>, 
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(sonium_qa_support::cases(128))]
 
     /// Newton on f(x) = x² − c for random c > 0 must recover the known root
     /// √c, with the true residual bounded independently of the solver's own

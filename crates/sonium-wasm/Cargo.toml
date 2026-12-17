@@ -57,8 +57,7 @@ ed25519-zebra.workspace = true
 meshlang-compiler.workspace = true
 meshlang-parser.workspace = true
 proptest.workspace = true
-sonium-qa-support.workspace = true
-
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }
 

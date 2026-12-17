@@ -17,7 +17,7 @@ use meshlang_ast::{
 use proptest::prelude::*;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// A current-version envelope round-trips losslessly: no migration,
     /// same schema version, same structural hash, identical source content,

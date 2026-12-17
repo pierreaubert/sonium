@@ -22,7 +22,7 @@ fn bounds_2d() -> Vec<(f64, f64)> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    #![proptest_config(sonium_qa_support::cases(32))]
 
     /// IMPROVEMENT: DE started away from the sphere optimum finds a lower
     /// objective than the initial random point.

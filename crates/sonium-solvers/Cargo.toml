@@ -60,11 +60,11 @@ ureq = { version = "2", optional = true }
 flate2 = { version = "1", optional = true }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["numerics", "proptest-support"] }
 toml.workspace = true
 sha2.workspace = true
 sonium-bem.workspace = true
 sonium-fem.workspace = true
-sonium-qa-support = { workspace = true, features = ["numerics"] }
 tempfile.workspace = true
 approx = { workspace = true }
 criterion = { workspace = true }

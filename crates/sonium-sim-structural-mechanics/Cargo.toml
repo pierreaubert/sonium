@@ -33,7 +33,7 @@ serde_json = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 tempfile = { workspace = true }
 
 [features]

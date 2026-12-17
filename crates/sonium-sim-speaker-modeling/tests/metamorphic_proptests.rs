@@ -61,7 +61,7 @@ fn build_study(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// Free-air Thiele-Small impedance satisfies passivity `Re(Z) >= Re`, `|Z(w)| >= Re`,
     /// and for `Le = 0` peaks exactly at `f_s = 1/(2*pi*sqrt(Mms*Cms))` with

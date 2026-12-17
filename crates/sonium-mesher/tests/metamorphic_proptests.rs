@@ -141,7 +141,7 @@ fn assert_closed_genus0_manifold(faces: &[[usize; 3]]) -> Result<(), TestCaseErr
 proptest! {
     // Rubric item 4 (full-solve band 64-128): raised from 32 with a measured
     // runtime delta (baseline 0.05 s for 6x32; see commit message / report).
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// Rigid motion (translation + rotation) and uniform scaling invariance of
     /// tetrahedral box volume, positive orientation, and element quality metrics.

@@ -23,7 +23,7 @@ wasm-bindgen = { workspace = true }
 wasm-bindgen-test = { workspace = true }
 
 [dev-dependencies]
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 criterion = { workspace = true }
 proptest = { workspace = true }
 

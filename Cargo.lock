@@ -2669,6 +2669,7 @@ dependencies = [
  "serde_json",
  "sonium-bem",
  "sonium-fem",
+ "sonium-qa-support",
  "sonium-solvers",
  "sonium-xem",
  "thiserror 2.0.21",
@@ -2684,6 +2685,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sonium-fem",
+ "sonium-qa-support",
  "sonium-sim-pcfan",
  "sonium-sim-propellers",
  "sonium-sim-room",
@@ -2775,6 +2777,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sonium-qa-support",
  "thiserror 2.0.21",
  "toml",
 ]
@@ -2871,6 +2874,7 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
+ "sonium-qa-support",
 ]
 
 [[package]]
@@ -2927,6 +2931,7 @@ dependencies = [
  "proptest",
  "serde_json",
  "sonium-fem",
+ "sonium-qa-support",
  "thiserror 2.0.21",
 ]
 
@@ -3145,6 +3150,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sonium-compute",
+ "sonium-qa-support",
  "thiserror 2.0.21",
 ]
 
@@ -3183,6 +3189,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sonium-compute",
+ "sonium-qa-support",
  "sonium-solvers-core",
  "sonium-solvers-direct",
  "sonium-solvers-preconditioners",
@@ -3203,6 +3210,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sonium-compute",
+ "sonium-qa-support",
  "sonium-solvers-core",
  "sonium-solvers-direct",
  "sonium-solvers-preconditioners",
@@ -3224,6 +3232,7 @@ dependencies = [
  "rand 0.9.5",
  "serde",
  "serde_json",
+ "sonium-qa-support",
  "sonium-solvers-core",
  "sonium-solvers-iterative",
  "thiserror 2.0.21",
@@ -3243,6 +3252,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "sonium-qa-support",
  "sonium-solvers-core",
  "sonium-solvers-direct",
  "sonium-solvers-eigen",
@@ -3287,6 +3297,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sonium-compute",
+ "sonium-qa-support",
  "sonium-solvers-core",
  "sonium-solvers-sys",
  "thiserror 2.0.21",
@@ -3299,6 +3310,7 @@ dependencies = [
  "libc",
  "proptest",
  "rayon",
+ "sonium-qa-support",
 ]
 
 [[package]]
@@ -3330,6 +3342,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sonium-qa-support",
  "tempfile",
  "vtkio",
 ]

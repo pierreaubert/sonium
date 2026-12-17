@@ -40,7 +40,7 @@ path = "examples/wavesim_helmholtz_3d_interface.rs"
 toml.workspace = true
 half.workspace = true
 sonium-bem.workspace = true
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 approx = "0.5"
 criterion = { workspace = true }
 proptest = { workspace = true }

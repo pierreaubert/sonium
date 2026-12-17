@@ -174,7 +174,7 @@ fn any_f32_with_specials() -> impl Strategy<Value = f32> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     #[test]
     fn f64_pythagorean_identity_all_regimes(x in finite_f64_all_regimes()) {

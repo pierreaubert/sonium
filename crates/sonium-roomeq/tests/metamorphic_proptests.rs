@@ -29,7 +29,7 @@ fn minimal_idx() -> Vec<Vec<usize>> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(sonium_qa_support::cases(128))]
 
     /// Constant SPL offset invariance: shifting every SPL sample by `delta` dB
     /// shifts every CEA-2034 curve by `delta` dB, leaves Directivity Index,

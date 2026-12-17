@@ -18,7 +18,7 @@ fn default_sim_config() -> SimulationConfig {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(48))]
+    #![proptest_config(sonium_qa_support::cases(48))]
 
     /// Valid rectangular room configurations round-trip through JSON and pass validation.
     #[test]

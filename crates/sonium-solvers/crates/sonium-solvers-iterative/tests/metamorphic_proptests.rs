@@ -92,7 +92,7 @@ fn spd_case(bytes: &[u8]) -> (Vec<Vec<f64>>, Vec<f64>) {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(sonium_qa_support::cases(128))]
 
     /// CG on a random SPD system with a known solution must converge, and the
     /// reported residual must agree with an independent dense traversal.

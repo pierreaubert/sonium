@@ -178,7 +178,7 @@ fn assert_f64_slices_close(actual: &[f64], expected: &[f64], tol: f64, label: &s
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     #[test]
     fn complex_f64_roundtrip_parseval_and_direct_oracle(

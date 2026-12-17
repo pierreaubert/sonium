@@ -40,8 +40,7 @@ cuda = ["sonium-qa-support/cuda", "dep:cudarc"]
 
 [dev-dependencies]
 proptest = { workspace = true }
-sonium-qa-support.workspace = true
-
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 [[example]]
 name = "qa-jlr-lbm"
 path = "tests/qa/jlr_lbm_validation.rs"

@@ -19,7 +19,7 @@ use sonium_audio::analog::{
 };
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// ROUNDTRIP: `gain_to_db(db_to_gain(db)) == db` and `dbfs_to_vu(vu_to_dbfs(v)) == v`.
     #[test]

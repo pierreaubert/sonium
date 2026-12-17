@@ -47,7 +47,7 @@ name = "generate_external_formats"
 required-features = ["io-sofa"]
 
 [dev-dependencies]
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 approx = { workspace = true }
 criterion = { workspace = true }
 proptest = { workspace = true }

@@ -59,7 +59,7 @@ clap.workspace = true
 half.workspace = true
 meshlang-ast.workspace = true
 sonium-qa.workspace = true
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 sonium-sim-structural-mechanics.workspace = true
 toml.workspace = true
 criterion = { workspace = true }

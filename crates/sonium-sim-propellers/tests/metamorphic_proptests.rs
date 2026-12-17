@@ -35,7 +35,7 @@ fn valid_source(n_blades: usize, rpm: f64, tip_radius: f64, thrust: f64) -> Prop
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     #[test]
     fn bpf_harmonics_and_tip_mach_obey_exact_scaling(

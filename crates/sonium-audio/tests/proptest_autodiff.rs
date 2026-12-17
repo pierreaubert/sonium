@@ -38,7 +38,7 @@ proptest! {
     // Rubric item 4 (full-solve band 64-128): raised from 48 with a measured
     // runtime delta (baseline 0.03 s harness for 7 properties x 48 cases; see
     // commit message / report).
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// LOG-FREQ: `inverse(forward(raw)) == raw` and derivative matches finite diff.
     #[test]

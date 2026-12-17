@@ -34,7 +34,7 @@ proptest! {
     // Rubric item 4 (full-solve band 64-128): raised from 32 with a measured
     // runtime delta (baseline 0.01 s harness for 6 properties x 32 cases; see
     // commit message / report).
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// CROSSOVER SUM-TO-UNITY: LR4 and LR8 lowpass + highpass impulse responses
     /// sum to a unit-magnitude allpass (`|H_lp(f) + H_hp(f)| == 1.0`) everywhere.

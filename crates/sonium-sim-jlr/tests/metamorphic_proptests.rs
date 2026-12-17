@@ -15,7 +15,7 @@ use sonium_sim_jlr::lbm::{
 };
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     #[test]
     fn d3q19_equilibrium_conserves_mass_momentum_and_parity(

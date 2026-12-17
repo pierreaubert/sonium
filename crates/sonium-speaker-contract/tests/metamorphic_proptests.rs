@@ -9,7 +9,7 @@ use sonium_speaker_contract::legacy::UiDrive;
 use sonium_speaker_contract::templates;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// Both linear and logarithmic `FrequencySpacing::frequencies` produce
     /// strictly increasing finite grids matching the exact requested length

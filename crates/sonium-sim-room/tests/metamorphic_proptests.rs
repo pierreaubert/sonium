@@ -46,7 +46,7 @@ fn build_symmetric_room_sim(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// Scaling room dimensions by `s` scales all rigid shoebox mode frequencies by `1/s`,
     /// and scaling speed of sound by `k` scales frequencies by `k`.

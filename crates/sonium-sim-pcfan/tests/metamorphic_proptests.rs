@@ -26,7 +26,7 @@ fn fast_bench_config(blade_count: usize, rpm: f64) -> PcFanConfig {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     #[test]
     fn bpf_scales_linearly_with_blade_count_and_rpm(

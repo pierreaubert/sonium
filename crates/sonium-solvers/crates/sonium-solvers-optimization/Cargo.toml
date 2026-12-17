@@ -19,6 +19,7 @@ thiserror = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 approx = { workspace = true }

@@ -17,6 +17,7 @@ num-traits = { workspace = true }
 rayon = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 sonium-solvers-preconditioners = { workspace = true }
 approx = { workspace = true }
 proptest = { workspace = true }

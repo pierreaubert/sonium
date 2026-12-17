@@ -66,7 +66,7 @@ fn centrifugal_hoop_stress_pa(rho: f64, omega: f64, nu: f64, r_inner: f64, r_out
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     #[test]
     fn park_clarke_is_orthogonal_and_power_invariant(
@@ -166,7 +166,7 @@ proptest! {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(6))]
+    #![proptest_config(sonium_qa_support::cases(6))]
 
     #[test]
     fn live_rotor_mech_check_scales_quadratically_with_rpm(

@@ -29,7 +29,7 @@ use sonium_audio::dsp::instantaneous_frequency::analytic_signal;
 use sonium_audio::dsp::psychoacoustics::{bark_to_hz, hz_to_bark, iso226_spl_for_phon};
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(sonium_qa_support::cases(128))]
 
     /// ACCURACY: `fast_math` transcendental approximations stay finite and
     /// within tight error bounds of `f32` stdlib across wide domains.

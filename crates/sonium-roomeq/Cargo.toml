@@ -12,6 +12,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 proptest = { workspace = true }
 
 [lints]

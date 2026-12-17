@@ -8,7 +8,7 @@ use meshlang_compiler::{
 use proptest::prelude::*;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// Compiling a valid MeshLang program to GEO and Python is deterministic
     /// and yields identical canonical IR structural hashes across both backends.

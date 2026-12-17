@@ -12,7 +12,7 @@ use proptest::prelude::*;
 use sonium_solvers_sys::topology::MachineTopology;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// Placement decisions are deterministic and within reported bounds:
     /// exact worker count, contiguous ranks, and every placement confined

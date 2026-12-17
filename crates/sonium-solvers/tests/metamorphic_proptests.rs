@@ -236,7 +236,7 @@ fn pin_bicg_zero_rhs_guess_recovery_regression() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    #![proptest_config(sonium_qa_support::cases(32))]
 
     #[test]
     fn dense_lu_residual_scaling_and_permutation_f64(

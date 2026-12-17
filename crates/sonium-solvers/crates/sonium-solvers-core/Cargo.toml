@@ -16,6 +16,7 @@ thiserror = { workspace = true }
 sonium-compute = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 approx = { workspace = true }
 proptest = { workspace = true }
 rand = { workspace = true }

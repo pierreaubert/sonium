@@ -8,7 +8,7 @@ use meshlang_parser::{
 use proptest::prelude::*;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// Parsing a valid parametric MeshLang program is deterministic, whitespace-
     /// and comment-invariant in declaration structure, and cached parses match

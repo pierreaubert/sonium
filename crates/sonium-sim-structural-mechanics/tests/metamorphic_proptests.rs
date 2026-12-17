@@ -15,7 +15,7 @@ use sonium_sim_structural_mechanics::{
 };
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(24))]
+    #![proptest_config(sonium_qa_support::cases(24))]
 
     #[test]
     fn beam_eigenfrequencies_obey_euler_bernoulli_scaling_and_orthogonality(

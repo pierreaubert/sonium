@@ -22,6 +22,7 @@ thiserror = { workspace = true }
 num-complex = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 proptest = { workspace = true }
 
 [lints.rust]

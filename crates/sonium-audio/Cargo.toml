@@ -29,7 +29,7 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 tempfile.workspace = true
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 approx = { workspace = true }
 criterion = { workspace = true }
 libc = { workspace = true }

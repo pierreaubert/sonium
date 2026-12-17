@@ -36,7 +36,7 @@ fn aperture_faces() -> Vec<[usize; 3]> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// `ConservativeTraceTransfer` satisfies linearity, constant preservation,
     /// area-scaling invariance, and measure-weighted adjoint reciprocity.

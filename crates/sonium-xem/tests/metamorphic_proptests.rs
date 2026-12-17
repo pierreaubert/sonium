@@ -13,7 +13,7 @@ use sonium_xem::{
 const FIXTURE_ROOM_V1: &str = include_str!("../fixtures/room-config-v1.json");
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// Scaling a RectangularRoom by s > 0 scales its volume by s^3 and
     /// dimensions by s; JSON round-trip preserves exact geometry.

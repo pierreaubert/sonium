@@ -142,7 +142,7 @@ proptest! {
     // Rubric item 4 (full-solve band 64-128): raised from 32 with a measured
     // runtime delta (baseline 0.26 s harness for 3 properties x 32 cases; see
     // commit message / report).
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// Green's function reciprocity G(x, y) == G(y, x), adjoint derivative symmetry
     /// dG/dn_y(x, y; nx, ny) == dG/dn_x(y, x; ny, nx), hypersingular symmetry

@@ -34,7 +34,7 @@ fn norm(v: &[Complex64]) -> f64 {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// A randomized complex-Hermitian fixture must yield a converged Ritz
     /// pair with a real eigenvalue, a normalized eigenvector, and a small

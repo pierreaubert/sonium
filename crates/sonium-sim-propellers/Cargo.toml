@@ -34,8 +34,7 @@ tempfile = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
-sonium-qa-support.workspace = true
-
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 [features]
 sim-wolfram = ["sonium-qa-support/sim-wolfram"]
 qa-binaries = []

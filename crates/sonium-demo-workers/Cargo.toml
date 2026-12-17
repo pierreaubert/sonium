@@ -21,4 +21,5 @@ sonium-xem = { workspace = true }
 sonium-speaker-contract = { path = "../sonium-speaker-contract" }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 proptest.workspace = true

@@ -154,7 +154,7 @@ proptest! {
     // Rubric item 4 (full-solve band 64-128): raised from 48 with a measured
     // runtime delta (baseline 5.44 s wall for 10 properties x 48 cases; see
     // commit message / report).
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     #[test]
     fn basis_partition_of_unity_and_gradient_sum_2d(

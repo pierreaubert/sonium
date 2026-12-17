@@ -52,7 +52,7 @@ fn make_sim_result(frequencies: Vec<f64>, spl_rows: &[Vec<f64>]) -> SimulationRe
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(sonium_qa_support::cases(64))]
 
     /// An omnidirectional source (constant SPL across all 72 angles) has identical
     /// on-axis, LW, ER, SP, PIR curves and exactly 0 dB directivity indices.

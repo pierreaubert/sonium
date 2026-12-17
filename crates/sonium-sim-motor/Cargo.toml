@@ -28,4 +28,5 @@ clap = { workspace = true, optional = true }
 cli = ["dep:clap"]
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 proptest = { workspace = true }

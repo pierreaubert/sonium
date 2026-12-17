@@ -92,7 +92,7 @@ metal = ["sonium-bem/metal", "sonium-compute/metal", "sonium-solvers/metal"]
 
 [dev-dependencies]
 proptest = { workspace = true }
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 tempfile = { workspace = true }
 
 [[example]]

@@ -77,8 +77,8 @@ clap = { workspace = true, optional = true }
 hdf5 = { workspace = true, optional = true }
 
 [dev-dependencies]
+sonium-qa-support = { workspace = true, features = ["numerics", "proptest-support"] }
 sonium-qa.workspace = true
-sonium-qa-support = { workspace = true, features = ["numerics"] }
 tempfile.workspace = true
 criterion = { workspace = true }
 directories = { workspace = true }

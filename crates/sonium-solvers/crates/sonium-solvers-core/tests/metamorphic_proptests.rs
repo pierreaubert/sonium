@@ -47,7 +47,7 @@ fn paired_finite_cvec() -> impl Strategy<Value = (Vec<Complex64>, Vec<Complex64>
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// inner_product equals the manual oracle Σ x_i·y_i for real inputs.
     ///

@@ -30,7 +30,7 @@ fn all_catalogs_and_default_projects_round_trip_through_json() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    #![proptest_config(sonium_qa_support::cases(32))]
 
     /// Valid pcfan projects round-trip, validate, and obey BPF proportional to RPM and determinism.
     #[test]

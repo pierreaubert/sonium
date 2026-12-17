@@ -106,7 +106,7 @@ fn malformed_case(bytes: &[u8]) -> (CsrMatrix<f64>, usize, &'static str) {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// Every malformed-CSR class must be rejected by every checked boundary
     /// with a typed OperationFailed error, output buffers must stay
