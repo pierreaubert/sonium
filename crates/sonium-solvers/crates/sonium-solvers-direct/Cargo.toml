@@ -24,6 +24,8 @@ cuda = ["sonium-compute/cuda"]
 bench-openblas = []
 
 [dev-dependencies]
+proptest = { workspace = true }
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 approx = { workspace = true }
 criterion = { workspace = true }
 rand = { workspace = true }

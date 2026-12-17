@@ -90,6 +90,15 @@ pub enum FirError {
         /// The Nyquist frequency (sample_rate / 2).
         nyquist: f64,
     },
+
+    /// Kaiser window beta is invalid (must be finite and in `[0, 50]` when
+    /// the Kaiser window is selected; the Bessel series behind the window
+    /// does not terminate in useful time for huge or non-finite beta).
+    #[error("invalid Kaiser beta: {beta} (must be finite and in [0, 50])")]
+    InvalidKaiserBeta {
+        /// The invalid beta value.
+        beta: f64,
+    },
 }
 
 /// A specialized `Result` type for FIR operations.

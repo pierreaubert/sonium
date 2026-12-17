@@ -120,6 +120,17 @@ fn check_cutoff<T: FilterFloat>(cutoff: T, srate: T) -> FirResult<()> {
     Ok(())
 }
 
+fn check_kaiser_beta<T: FilterFloat>(window: WindowType, kaiser_beta: T) -> FirResult<()> {
+    // Beta is ignored for non-Kaiser windows, so only validate it there.
+    if window == WindowType::Kaiser {
+        let beta = kaiser_beta.to_f64().unwrap_or(f64::NAN);
+        if !beta.is_finite() || !(0.0..=50.0).contains(&beta) {
+            return Err(FirError::InvalidKaiserBeta { beta });
+        }
+    }
+    Ok(())
+}
+
 fn check_band<T: FilterFloat>(freq_low: T, freq_high: T, srate: T) -> FirResult<()> {
     let nyquist = srate / lit(2.0);
     if !(freq_low > T::zero()
@@ -221,6 +232,7 @@ impl<T: FilterFloat> Fir<T> {
         check_taps(n_taps)?;
         check_srate(srate)?;
         check_cutoff(cutoff, srate)?;
+        check_kaiser_beta(window, kaiser_beta)?;
 
         let coeffs = design_fir_lowpass(n_taps, cutoff, srate, window, kaiser_beta);
         let n = coeffs.len();
@@ -285,6 +297,7 @@ impl<T: FilterFloat> Fir<T> {
         check_taps(n_taps)?;
         check_srate(srate)?;
         check_cutoff(cutoff, srate)?;
+        check_kaiser_beta(window, kaiser_beta)?;
 
         let coeffs = design_fir_highpass(n_taps, cutoff, srate, window, kaiser_beta);
         let n = coeffs.len();
@@ -355,6 +368,7 @@ impl<T: FilterFloat> Fir<T> {
         check_taps(n_taps)?;
         check_srate(srate)?;
         check_band(freq_low, freq_high, srate)?;
+        check_kaiser_beta(window, kaiser_beta)?;
 
         let coeffs = design_fir_bandpass(n_taps, freq_low, freq_high, srate, window, kaiser_beta);
         let n = coeffs.len();
@@ -425,6 +439,7 @@ impl<T: FilterFloat> Fir<T> {
         check_taps(n_taps)?;
         check_srate(srate)?;
         check_band(freq_low, freq_high, srate)?;
+        check_kaiser_beta(window, kaiser_beta)?;
 
         let coeffs = design_fir_bandstop(n_taps, freq_low, freq_high, srate, window, kaiser_beta);
         let n = coeffs.len();

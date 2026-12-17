@@ -509,6 +509,8 @@ cuda = [
 metal = ["sonium-compute/metal", "sonium-bem/metal"]
 
 [dev-dependencies]
+proptest = { workspace = true }
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 sonium-sim-speaker-modeling.workspace = true
 
 [lints]
