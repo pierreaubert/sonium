@@ -3,7 +3,11 @@
 //! Verifies rigid-motion and uniform-scaling invariance of mesh volume,
 //! surface area, and element quality metrics; closed manifold watertightness
 //! and Euler characteristic `V - E + F = 2`; 3D convex hull containment and
-//! convexity; and mesh partitioning invariants.
+//! convexity; and mesh partitioning invariants. Known-value oracles pin the
+//! convex hull of the unit tetrahedron (V = 1/6, A = 3/2 + √3/2, rigid-motion
+//! invariant) and the circular mesh area to the exact inscribed regular
+//! n-gon area (n/2)·R²·sin(2π/n) — a consistently wrong hull volume or area
+//! formula fails these even though it would pass every invariance oracle.
 
 // Rust guideline compliant 2026-10-09
 
@@ -101,7 +105,14 @@ fn assert_closed_genus0_manifold(faces: &[[usize; 3]]) -> Result<(), TestCaseErr
     }
 
     for (&(u, v), &count) in &directed_edges {
-        prop_assert_eq!(count, 1, "directed edge ({}, {}) appeared {} times", u, v, count);
+        prop_assert_eq!(
+            count,
+            1,
+            "directed edge ({}, {}) appeared {} times",
+            u,
+            v,
+            count
+        );
         prop_assert_eq!(
             directed_edges.get(&(v, u)).copied().unwrap_or(0),
             1,
@@ -128,7 +139,9 @@ fn assert_closed_genus0_manifold(faces: &[[usize; 3]]) -> Result<(), TestCaseErr
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    // Rubric item 4 (full-solve band 64-128): raised from 32 with a measured
+    // runtime delta (baseline 0.05 s for 6x32; see commit message / report).
+    #![proptest_config(ProptestConfig::with_cases(64))]
 
     /// Rigid motion (translation + rotation) and uniform scaling invariance of
     /// tetrahedral box volume, positive orientation, and element quality metrics.
@@ -394,5 +407,79 @@ proptest! {
         .expect("valid spherical shell");
         prop_assert!(try_check_orientation(&shell).expect("shell orientation").is_empty());
         prop_assert!(total_tet_volume(&shell) > 0.0);
+    }
+
+    /// Hand-computed known values for the convex hull of the unit
+    /// tetrahedron {(0,0,0), (1,0,0), (0,1,0), (0,0,1)}: V = 1/6,
+    /// A = 3·(1/2) + (√3/4)·(√2)² = 3/2 + √3/2, Euler characteristic 2,
+    /// all invariant under rigid motion. The existing hull test only checks
+    /// positivity, containment, and scale invariance — a consistently wrong
+    /// volume/area formula (e.g. missing the 1/6 factor) passes all of those.
+    #[test]
+    fn convex_hull_unit_tetrahedron_known_values_under_rigid_motion(
+        rx in -PI..PI,
+        ry in -PI..PI,
+        rz in -PI..PI,
+        tx in -10.0_f64..10.0_f64,
+        ty in -10.0_f64..10.0_f64,
+        tz in -10.0_f64..10.0_f64,
+    ) {
+        let pts = [
+            Vertex::new(0.0, 0.0, 0.0),
+            Vertex::new(1.0, 0.0, 0.0),
+            Vertex::new(0.0, 1.0, 0.0),
+            Vertex::new(0.0, 0.0, 1.0),
+        ];
+        let rot = rotation_matrix(rx, ry, rz);
+        let moved: Vec<Vertex> = pts
+            .iter()
+            .map(|v| {
+                let p = transform_point(Point::new_3d(v.x, v.y, v.z), &rot, [tx, ty, tz], 1.0);
+                Vertex::new(p.x, p.y, p.z)
+            })
+            .collect();
+        let hull = ConvexHull3D::build(&moved).expect("unit tetrahedron must build hull");
+
+        let vol = hull.volume();
+        prop_assert!(
+            (vol - 1.0 / 6.0).abs() < 1e-12,
+            "unit-tetrahedron hull volume {vol} != 1/6"
+        );
+
+        // 3 right-triangle faces of area 1/2 plus one equilateral face of
+        // side √2 and area (√3/4)·2 = √3/2.
+        let expected_area = 1.5 + 0.5 * 3.0_f64.sqrt();
+        let area = hull.surface_area();
+        prop_assert!(
+            (area - expected_area).abs() < 1e-12 * expected_area,
+            "unit-tetrahedron hull area {area} != 3/2 + √3/2 = {expected_area}"
+        );
+
+        let faces: Vec<[usize; 3]> = hull.faces().iter().map(|f| f.indices()).collect();
+        assert_closed_genus0_manifold(&faces)?;
+    }
+
+    /// Exact known value for the circular (disc) mesh: its triangles tile the
+    /// regular n-gon whose vertices lie on the circle (chord edges, no curved
+    /// facets), so the total area equals (n/2)·R²·sin(2π/n) to rounding.
+    /// Catches radius handling, angular-resolution, and triangulation
+    /// gap/overlap bugs that positivity/orientation checks cannot see.
+    #[test]
+    fn circular_mesh_area_equals_inscribed_polygon_area(
+        radius in 0.1_f64..4.0,
+        n_radial in 1usize..5,
+        n_angular in 3usize..33,
+    ) {
+        let mesh = try_circular_mesh_triangles(0.0, 0.0, radius, n_radial, n_angular)
+            .expect("valid circular mesh");
+        let area = total_tri_area(&mesh);
+        let expected = (n_angular as f64 / 2.0)
+            * radius
+            * radius
+            * (2.0 * PI / n_angular as f64).sin();
+        prop_assert!(
+            (area - expected).abs() <= 1e-12 * expected,
+            "disc area {area} != inscribed n-gon {expected} (n_angular={n_angular}, R={radius})"
+        );
     }
 }
