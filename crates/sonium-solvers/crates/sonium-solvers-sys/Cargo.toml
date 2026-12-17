@@ -10,3 +10,6 @@ repository = { workspace = true }
 [dependencies]
 rayon = { workspace = true }
 libc = "0.2"
+
+[dev-dependencies]
+proptest = { workspace = true }

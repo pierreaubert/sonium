@@ -3291,6 +3291,7 @@ name = "sonium-solvers-sys"
 version = "0.6.0"
 dependencies = [
  "libc",
+ "proptest",
  "rayon",
 ]
 
