@@ -22,6 +22,7 @@ sonium-xem = { path = "../crates/sonium-xem" }
 sonium-compute = { path = "../crates/sonium-compute" }
 sonium-solvers = { path = "../crates/sonium-solvers" }
 meshlang-ast = { path = "../crates/sonium-meshlang/crates/meshlang-ast" }
+sonium-materials = { path = "../crates/sonium-materials" }
 
 [[bin]]
 name = "fastmath_sincos"
@@ -103,6 +104,13 @@ bench = false
 [[bin]]
 name = "ast_envelope"
 path = "fuzz_targets/ast_envelope.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "interp_domain"
+path = "fuzz_targets/interp_domain.rs"
 test = false
 doc = false
 bench = false
