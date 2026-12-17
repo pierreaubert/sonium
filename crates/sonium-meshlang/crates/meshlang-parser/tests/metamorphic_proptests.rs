@@ -2,11 +2,13 @@
 
 // Rust guideline compliant 2026-10-09
 
-use meshlang_parser::{ParseCache, ParseOptions, SourceRange, parse, parse_recovering, parse_subtree};
+use meshlang_parser::{
+    ParseCache, ParseOptions, SourceRange, parse, parse_recovering, parse_subtree,
+};
 use proptest::prelude::*;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     /// Parsing a valid parametric MeshLang program is deterministic, whitespace-
     /// and comment-invariant in declaration structure, and cached parses match

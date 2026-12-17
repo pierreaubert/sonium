@@ -91,7 +91,7 @@ fn assert_close_c32(actual: Complex32, expected: Complex32, rel_tol: f32, abs_to
 // ---------- BLAS-1 metamorphic & extreme-scale properties ----------
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     #[test]
     fn blas1_f64_simd_scalar_parity_and_identities(
@@ -233,7 +233,13 @@ fn blas1_nrm2_extreme_scales_and_nonfinite() {
     for &scale in &[1e-160_f64, 1e-300_f64, 1e160_f64, 1e300_f64] {
         let v = vec![3.0 * scale, 4.0 * scale];
         let expected = 5.0 * scale;
-        assert_close_f64(blas1::nrm2_f64(&v), expected, 1e-14, 0.0, "nrm2_f64 extreme");
+        assert_close_f64(
+            blas1::nrm2_f64(&v),
+            expected,
+            1e-14,
+            0.0,
+            "nrm2_f64 extreme",
+        );
         assert_close_f64(
             blas1::scalar::nrm2_f64(&v),
             expected,
@@ -294,7 +300,7 @@ fn blas1_nrm2_extreme_scales_and_nonfinite() {
 // ---------- BLAS-2 metamorphic properties ----------
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(48))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     #[test]
     fn blas2_gemv_f64_adjoint_linearity_strided_and_beta_zero_nan(
@@ -450,7 +456,11 @@ fn ref_gemm_f64(
                 };
                 sum += av * bv;
             }
-            let base = if beta == 0.0 { 0.0 } else { beta * c[i * ldc + j] };
+            let base = if beta == 0.0 {
+                0.0
+            } else {
+                beta * c[i * ldc + j]
+            };
             c[i * ldc + j] = alpha * sum + base;
         }
     }
@@ -489,14 +499,18 @@ fn ref_gemm_c64(
                 };
                 sum += av * bv;
             }
-            let base = if beta == zero { zero } else { beta * c[i * ldc + j] };
+            let base = if beta == zero {
+                zero
+            } else {
+                beta * c[i * ldc + j]
+            };
             c[i * ldc + j] = alpha * sum + base;
         }
     }
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     #[test]
     fn blas3_gemm_f64_matches_reference_awkward_sizes(
@@ -883,7 +897,7 @@ proptest! {
 // ---------- CSR SpMV / SpMM vs dense GEMV / GEMM ----------
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     #[test]
     fn csr_spmv_and_spmm_match_dense_including_empty_rows_and_adjoint(
@@ -1055,7 +1069,7 @@ proptest! {
 // ---------- Segmented reductions & 2D transpose properties ----------
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     #[test]
     fn transpose_2d_round_trip_arbitrary_shapes(

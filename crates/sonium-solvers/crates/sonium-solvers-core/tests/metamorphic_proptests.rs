@@ -35,17 +35,19 @@ fn paired_finite_vec() -> impl Strategy<Value = (Vec<f64>, Vec<f64>)> {
 fn paired_finite_cvec() -> impl Strategy<Value = (Vec<Complex64>, Vec<Complex64>)> {
     (0..=16_usize).prop_flat_map(|len| {
         let pair_vec = || {
-            prop::collection::vec((-10.0_f64..10.0, -10.0_f64..10.0), len)
-                .prop_map(|pairs| {
-                    pairs.into_iter().map(|(re, im)| Complex64::new(re, im)).collect()
-                })
+            prop::collection::vec((-10.0_f64..10.0, -10.0_f64..10.0), len).prop_map(|pairs| {
+                pairs
+                    .into_iter()
+                    .map(|(re, im)| Complex64::new(re, im))
+                    .collect()
+            })
         };
         (pair_vec(), pair_vec())
     })
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(256))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     /// inner_product equals the manual oracle Σ x_i·y_i for real inputs.
     ///

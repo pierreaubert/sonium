@@ -16,7 +16,7 @@ use sonium_materials::{
 };
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     /// Lamé constants (lambda, mu) round-trip back to (E, nu) for all valid
     /// isotropic elastic parameters.

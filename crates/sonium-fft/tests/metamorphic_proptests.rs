@@ -25,7 +25,9 @@ const ORACLE_SIZES: &[usize] = &[
     1, 2, 3, 4, 5, 7, 8, 11, 12, 13, 15, 16, 17, 19, 23, 29, 30, 31, 45, 64, 97,
 ];
 
-const REAL_SIZES: &[usize] = &[1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 22, 31, 32, 64];
+const REAL_SIZES: &[usize] = &[
+    1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 22, 31, 32, 64,
+];
 
 const DCT_SIZES: &[usize] = &[1, 2, 3, 5, 7, 8, 13, 16, 31, 64, 65, 73, 128];
 
@@ -38,11 +40,17 @@ fn finite_f32() -> impl Strategy<Value = f32> {
 }
 
 fn complex64_vec(len: usize) -> impl Strategy<Value = Vec<Complex64>> {
-    prop::collection::vec((finite_f64(), finite_f64()).prop_map(|(re, im)| Complex64::new(re, im)), len)
+    prop::collection::vec(
+        (finite_f64(), finite_f64()).prop_map(|(re, im)| Complex64::new(re, im)),
+        len,
+    )
 }
 
 fn complex32_vec(len: usize) -> impl Strategy<Value = Vec<Complex32>> {
-    prop::collection::vec((finite_f32(), finite_f32()).prop_map(|(re, im)| Complex32::new(re, im)), len)
+    prop::collection::vec(
+        (finite_f32(), finite_f32()).prop_map(|(re, im)| Complex32::new(re, im)),
+        len,
+    )
 }
 
 fn real64_vec(len: usize) -> impl Strategy<Value = Vec<f64>> {
@@ -158,12 +166,7 @@ fn assert_c32_slices_close(actual: &[Complex32], expected: &[Complex32], tol: f6
 
 fn assert_f64_slices_close(actual: &[f64], expected: &[f64], tol: f64, label: &str) {
     assert_eq!(actual.len(), expected.len(), "{label}: length mismatch");
-    let scale = expected
-        .iter()
-        .map(|v| v * v)
-        .sum::<f64>()
-        .sqrt()
-        .max(1.0);
+    let scale = expected.iter().map(|v| v * v).sum::<f64>().sqrt().max(1.0);
     for (idx, (&a, &e)) in actual.iter().zip(expected).enumerate() {
         let err = (a - e).abs();
         assert!(
@@ -175,7 +178,7 @@ fn assert_f64_slices_close(actual: &[f64], expected: &[f64], tol: f64, label: &s
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(48))]
+    #![proptest_config(ProptestConfig::with_cases(1024))]
 
     #[test]
     fn complex_f64_roundtrip_parseval_and_direct_oracle(
