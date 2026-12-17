@@ -263,9 +263,18 @@ fn compare(golden: &Golden) -> Result<QaResult, String> {
     {
         return Err("reference timestep does not match original sampling convention".into());
     }
-    let coarse = solve(DT)?;
-    let fine = solve(DT / 2.0)?;
+    let solve_start = std::time::Instant::now();
+    let (coarse, fine) = std::thread::scope(|s| {
+        let h_coarse = s.spawn(|| solve(DT));
+        let fine = solve(DT / 2.0);
+        let coarse = h_coarse
+            .join()
+            .map_err(|_| "coarse damping thread panicked".to_string())?;
+        Ok::<_, String>((coarse?, fine?))
+    })?;
+    let solve_ms = solve_start.elapsed().as_millis() as u64;
     let mut result=QaResult::passed(ID).requested_backend("cpu").actual_backend("cpu")
+        .timing_ms("solve_ms", solve_ms)
         .reference("OpenCourant original OPTIONS/damp/damping_all_nodes/input_44 physical histories")
         .reference_checksum(format!("sha256:{:x}",Sha256::digest(GOLDEN.as_bytes())))
         .input_checksum(format!("starter-sha256:{STARTER_SHA};engine-sha256:{ENGINE_SHA}"))

@@ -129,15 +129,16 @@ def select_targets(
     registry: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
     c3_set = set(C3_LIVE_BINS)
-    miniqa_physics: list[str] = []
+    miniqa_fast: list[str] = []
     miniqa_expensive: list[str] = []
     for bin_name, case in sorted(manifest_by_bin.items()):
         if not bin_name.startswith("qa-fem-opencourant-") or bin_name in c3_set:
             continue
-        if case.get("tier") == "expensive":
+        timeout_s = int(case.get("timeout_seconds", 600))
+        if case.get("tier") == "expensive" or timeout_s > 120:
             miniqa_expensive.append(bin_name)
         else:
-            miniqa_physics.append(bin_name)
+            miniqa_fast.append(bin_name)
 
     selected_specs: list[tuple[str, str, tuple[str, ...]]] = []
 
@@ -152,7 +153,7 @@ def select_targets(
         add_group(C3_LIVE_BINS, "c3-live")
 
     if suite in ("miniqa", "standard", "all"):
-        add_group(miniqa_physics, "miniqa-parity")
+        add_group(miniqa_fast, "miniqa-parity")
         if include_expensive or suite == "all":
             add_group(miniqa_expensive, "miniqa-expensive")
         if include_replay:
@@ -655,12 +656,12 @@ def main() -> int:
         "--suite",
         choices=("standard", "expensive", "miniqa", "c3", "all"),
         default="standard",
-        help="Suite: standard (1-for-1 C3 + physics-gate miniqa), expensive (11 ultra-fine ts gates), miniqa, c3, or all.",
+        help="Suite: standard (1-for-1 C3 + fast miniqa), expensive (tier=expensive or timeout>120s gates), miniqa, c3, or all.",
     )
     parser.add_argument(
         "--include-expensive",
         action="store_true",
-        help="Include the 11 multi-hour tier=expensive miniqa parity gates.",
+        help="Include the expensive (tier=expensive or timeout>120s) miniqa parity gates.",
     )
     parser.add_argument(
         "--time-oc",

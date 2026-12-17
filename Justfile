@@ -769,7 +769,7 @@ qa: qa-full
 
 # OpenCourant 1-for-1 accuracy + speed QA (release, parallelized):
 # builds all selected targets once, runs engine-free legs, sonium-qa lib suites
-# (default + funct-python), the 15 C3 live-engine legs, the 37 physics-gate
+# (default + funct-python), the 15 C3 live-engine legs, the 19 fast 1-for-1
 # miniqa parity gates (timing OpenCourant 1-for-1 on each original miniqa deck),
 # and the 6 miniqa replay/integrity gates in parallel. Writes compact
 # summary.{md,json} to target/qa-opencourant/ (or pass `--log-dir ../sonium-reference/...`).
@@ -778,15 +778,16 @@ qa-opencourant *args: (qa-deps "opencourant")
     python3 scripts/qa_opencourant_runner.py --cargo {{cargo}} --suite standard --time-oc {{args}}
 
 # OpenCourant ultra-fine timestep convergence QA (release, parallelized,
-# engine-free against checked-in refined goldens): runs the 11 tier=expensive
-# miniqa convergence gates (multi-million-step full+half refined ladders).
+# engine-free against checked-in refined goldens): runs all 29 multi-trajectory
+# ultra-fine-dt miniqa convergence gates (18 refined-ladder physics-gate + 11 expensive).
 # Pass `--log-dir ../sonium-reference/qa-opencourant-expensive` to archive outside sonium/.
 [group('qa')]
 qa-opencourant-expensive *args:
     python3 scripts/qa_opencourant_runner.py --cargo {{cargo}} --suite expensive --log-dir target/qa-opencourant-expensive {{args}}
 
-# OpenCourant miniqa parity + replay subset (release, parallelized, engine-free
-# by default; pass `--time-oc` to add 1-for-1 OpenCourant engine wall times).
+# OpenCourant fast miniqa parity + replay subset (release, parallelized, engine-free
+# by default; pass `--time-oc` for 1-for-1 OpenCourant timing or `--include-expensive`
+# for all 48 registered miniqa parity gates).
 [group('qa')]
 qa-miniqa *args:
     python3 scripts/qa_opencourant_runner.py --cargo {{cargo}} --suite miniqa --log-dir target/qa-miniqa {{args}}

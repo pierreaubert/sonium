@@ -265,12 +265,12 @@ impl CorotationalQuadShellForm {
         (q, relative, rotation)
     }
 
-    fn force(data: &PreparedQuad, u: &[f64; 24]) -> Vec<f64> {
+    fn force_array(data: &PreparedQuad, u: &[f64; 24]) -> [f64; 24] {
         let (q, relative, rotation) = Self::coordinates(data, u);
         let local: [f64; 24] =
             std::array::from_fn(|i| (0..24).map(|j| data.stiffness[24 * i + j] * q[j]).sum());
         let frame = Self::frame_triangle(&Self::current_points(data, u));
-        let mut result = vec![0.0; 24];
+        let mut result = [0.0; 24];
         for component in 0..3 {
             let a =
                 CorotationalShellForm::deformed_rotation_variation(&frame, &rotation, 1, component);
@@ -307,6 +307,54 @@ impl CorotationalQuadShellForm {
             }
         }
         result
+    }
+
+    fn force(data: &PreparedQuad, u: &[f64; 24]) -> Vec<f64> {
+        Self::force_array(data, u).to_vec()
+    }
+
+    /// Assembles global internal forces into `forces` without per-step heap allocations.
+    ///
+    /// Uses Rayon across elements when `self.elements.len() >= 256` and multiple
+    /// threads are active, scattering in element order for bitwise determinism.
+    ///
+    /// # Panics
+    /// Panics if `forces.len() < self.n_dofs` or `elem_scratch.len() < self.elements.len()`.
+    pub fn assemble_forces_into(
+        &self,
+        state: &[f64],
+        elem_scratch: &mut [[f64; 24]],
+        forces: &mut [f64],
+    ) {
+        use rayon::prelude::*;
+
+        forces[..self.n_dofs].fill(0.0);
+        let n_elems = self.elements.len();
+        if n_elems >= 256 && rayon::current_num_threads() > 1 {
+            elem_scratch[..n_elems]
+                .par_iter_mut()
+                .zip(self.elements.par_iter())
+                .for_each(|(out, data)| {
+                    let dofs = data.element.global_dofs();
+                    let u: [f64; 24] = std::array::from_fn(|i| state[dofs[i]]);
+                    *out = Self::force_array(data, &u);
+                });
+            for (data, fe) in self.elements.iter().zip(elem_scratch[..n_elems].iter()) {
+                let dofs = data.element.global_dofs();
+                for (local, &global) in dofs.iter().enumerate() {
+                    forces[global] += fe[local];
+                }
+            }
+        } else {
+            for data in &self.elements {
+                let dofs = data.element.global_dofs();
+                let u: [f64; 24] = std::array::from_fn(|i| state[dofs[i]]);
+                let fe = Self::force_array(data, &u);
+                for (local, &global) in dofs.iter().enumerate() {
+                    forces[global] += fe[local];
+                }
+            }
+        }
     }
 
     /// Evaluate the corotated reference elastic potential of one element.

@@ -190,14 +190,111 @@ pub fn tri_char_length(element: &ShellElement) -> f64 {
     element.area / longest
 }
 
+/// 6×6 block-CSR sparse stiffness matrix for elastic shell explicit dynamics.
+struct Bsr6 {
+    n_nodes: usize,
+    row_ptr: Vec<usize>,
+    col_idx: Vec<usize>,
+    blocks: Vec<[f64; 36]>,
+}
+
+impl Bsr6 {
+    fn assemble(elements: &[ShellElement], n_dofs: usize) -> Self {
+        let n_nodes = n_dofs / 6;
+        let mut neighbors: Vec<Vec<usize>> = vec![Vec::new(); n_nodes];
+        for element in elements {
+            for &ni in &element.nodes {
+                for &nj in &element.nodes {
+                    neighbors[ni].push(nj);
+                }
+            }
+        }
+        let mut row_ptr = Vec::with_capacity(n_nodes + 1);
+        let mut col_idx = Vec::new();
+        row_ptr.push(0);
+        for row in &mut neighbors {
+            row.sort_unstable();
+            row.dedup();
+            col_idx.extend_from_slice(row);
+            row_ptr.push(col_idx.len());
+        }
+        let mut blocks = vec![[0.0_f64; 36]; col_idx.len()];
+        for element in elements {
+            let ke = element.stiffness_global();
+            for (bi, &ni) in element.nodes.iter().enumerate() {
+                let start = row_ptr[ni];
+                let cols = &col_idx[start..row_ptr[ni + 1]];
+                for (bj, &nj) in element.nodes.iter().enumerate() {
+                    let pos = start + cols.binary_search(&nj).expect("assembled neighbor present");
+                    let blk = &mut blocks[pos];
+                    for r in 0..6 {
+                        let ke_row = (bi * 6 + r) * 18 + bj * 6;
+                        let b_row = r * 6;
+                        for c in 0..6 {
+                            blk[b_row + c] += ke[ke_row + c];
+                        }
+                    }
+                }
+            }
+        }
+        Self {
+            n_nodes,
+            row_ptr,
+            col_idx,
+            blocks,
+        }
+    }
+
+    fn matvec_into(&self, u: &[f64], out: &mut [f64]) {
+        let row_ptr = &self.row_ptr;
+        let col_idx = &self.col_idx;
+        let blocks = &self.blocks;
+        let eval_row = |(row_node, y): (usize, &mut [f64])| {
+            let mut acc = [0.0_f64; 6];
+            for idx in row_ptr[row_node]..row_ptr[row_node + 1] {
+                let col_off = col_idx[idx] * 6;
+                let x0 = u[col_off];
+                let x1 = u[col_off + 1];
+                let x2 = u[col_off + 2];
+                let x3 = u[col_off + 3];
+                let x4 = u[col_off + 4];
+                let x5 = u[col_off + 5];
+                let b = &blocks[idx];
+                for r in 0..6 {
+                    let o = r * 6;
+                    acc[r] += b[o] * x0
+                        + b[o + 1] * x1
+                        + b[o + 2] * x2
+                        + b[o + 3] * x3
+                        + b[o + 4] * x4
+                        + b[o + 5] * x5;
+                }
+            }
+            y.copy_from_slice(&acc);
+        };
+        if self.n_nodes >= 2048 && rayon::current_num_threads() > 1 {
+            out[..self.n_nodes * 6]
+                .par_chunks_exact_mut(6)
+                .with_min_len(256)
+                .enumerate()
+                .for_each(eval_row);
+        } else {
+            out[..self.n_nodes * 6]
+                .chunks_exact_mut(6)
+                .enumerate()
+                .for_each(eval_row);
+        }
+    }
+}
+
 /// Force kernel behind a shell explicit model.
 enum ForceKernel {
-    /// Linear elasticity with cached element stiffnesses.
+    /// Linear elasticity with assembled 6×6 block-CSR stiffness.
     Elastic {
-        /// Global stiffness per element (18x18 row-major).
-        stiffness: Vec<Vec<f64>>,
-        /// Global DOFs per element.
-        dofs: Vec<[usize; 18]>,
+        /// Assembled global stiffness in 6×6 block-CSR format.
+        bsr: Bsr6,
+        /// Number of elements assembled.
+        num_elements: usize,
     },
     /// Corotational J2 elastoplasticity with committed state.
     Elastoplastic(ElastoplasticShellForm),
@@ -206,9 +303,9 @@ enum ForceKernel {
 impl std::fmt::Debug for ForceKernel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Elastic { dofs, .. } => f
+            Self::Elastic { num_elements, .. } => f
                 .debug_struct("Elastic")
-                .field("elements", &dofs.len())
+                .field("elements", num_elements)
                 .finish(),
             Self::Elastoplastic(form) => f
                 .debug_struct("Elastoplastic")
@@ -221,7 +318,7 @@ impl std::fmt::Debug for ForceKernel {
 /// Central-difference explicit model for T3 shells.
 ///
 /// Owns the force kernel, the lumped diagonal mass, and the pinned
-/// DOF set. Elastic models cache element stiffnesses; elastoplastic
+/// DOF set. Elastic models assemble a 6×6 block-CSR stiffness; elastoplastic
 /// models carry committed J2 state advanced by every force evaluation.
 #[derive(Debug)]
 pub struct ShellExplicitModel {
@@ -230,6 +327,7 @@ pub struct ShellExplicitModel {
     constrained: Vec<bool>,
     n_dofs: usize,
     wave_dt: f64,
+    scratch_internal: Vec<f64>,
 }
 
 impl ShellExplicitModel {
@@ -243,17 +341,17 @@ impl ShellExplicitModel {
     pub fn elastic(elements: Vec<ShellElement>, n_dofs: usize) -> Result<Self, ShellExplicitError> {
         let masses = lumped_masses(&elements, n_dofs)?;
         let wave_dt = wave_step(&elements)?;
-        let dofs = elements.iter().map(ShellElement::global_dofs).collect();
-        let stiffness = elements
-            .iter()
-            .map(ShellElement::stiffness_global)
-            .collect();
+        let bsr = Bsr6::assemble(&elements, n_dofs);
         Ok(Self {
-            force: ForceKernel::Elastic { stiffness, dofs },
+            force: ForceKernel::Elastic {
+                bsr,
+                num_elements: elements.len(),
+            },
             masses,
             constrained: vec![false; n_dofs],
             n_dofs,
             wave_dt,
+            scratch_internal: vec![0.0; n_dofs],
         })
     }
 
@@ -268,17 +366,17 @@ impl ShellExplicitModel {
     ) -> Result<Self, ShellExplicitError> {
         let masses = lumped_masses_explicit_rotary(&elements, n_dofs)?;
         let wave_dt = wave_step(&elements)?;
-        let dofs = elements.iter().map(ShellElement::global_dofs).collect();
-        let stiffness = elements
-            .iter()
-            .map(ShellElement::stiffness_global)
-            .collect();
+        let bsr = Bsr6::assemble(&elements, n_dofs);
         Ok(Self {
-            force: ForceKernel::Elastic { stiffness, dofs },
+            force: ForceKernel::Elastic {
+                bsr,
+                num_elements: elements.len(),
+            },
             masses,
             constrained: vec![false; n_dofs],
             n_dofs,
             wave_dt,
+            scratch_internal: vec![0.0; n_dofs],
         })
     }
 
@@ -307,6 +405,7 @@ impl ShellExplicitModel {
             constrained: vec![false; n_dofs],
             n_dofs,
             wave_dt,
+            scratch_internal: vec![0.0; n_dofs],
         })
     }
 
@@ -523,17 +622,27 @@ impl ShellExplicitModel {
             return Err(ShellExplicitError::new("state vectors must match n_dofs"));
         }
         check_vector(f_ext, self.n_dofs, "external force")?;
-        let internal = self.internal_forces(&state.u)?;
-        for i in 0..self.n_dofs {
-            if self.constrained[i] {
-                state.v[i] = 0.0;
-                continue;
+        check_vector(&state.u, self.n_dofs, "displacement")?;
+        if let ForceKernel::Elastic { bsr, .. } = &self.force {
+            bsr.matvec_into(&state.u, &mut self.scratch_internal);
+            for i in 0..self.n_dofs {
+                if self.constrained[i] {
+                    state.v[i] = 0.0;
+                    continue;
+                }
+                let acceleration = (f_ext[i] - self.scratch_internal[i]) / self.masses[i];
+                state.v[i] += dt * acceleration;
+                state.u[i] += dt * state.v[i];
             }
-            let acceleration = (f_ext[i] - internal[i]) / self.masses[i];
-            state.v[i] += dt * acceleration;
-        }
-        for i in 0..self.n_dofs {
-            if !self.constrained[i] {
+        } else {
+            let internal = self.internal_forces(&state.u)?;
+            for i in 0..self.n_dofs {
+                if self.constrained[i] {
+                    state.v[i] = 0.0;
+                    continue;
+                }
+                let acceleration = (f_ext[i] - internal[i]) / self.masses[i];
+                state.v[i] += dt * acceleration;
                 state.u[i] += dt * state.v[i];
             }
         }
@@ -585,7 +694,7 @@ impl ShellExplicitModel {
     /// Returns [`ShellExplicitError`] for elastoplastic models, a load
     /// of the wrong length, or a (numerically) singular stiffness.
     pub fn static_solve(&self, f_ext: &[f64]) -> Result<Vec<f64>, ShellExplicitError> {
-        let ForceKernel::Elastic { stiffness, dofs } = &self.force else {
+        let ForceKernel::Elastic { bsr, .. } = &self.force else {
             return Err(ShellExplicitError::new(
                 "static solve needs the elastic kernel",
             ));
@@ -605,16 +714,23 @@ impl ShellExplicitModel {
         for dof in &free {
             rhs[free_of[*dof]] = f_ext[*dof];
         }
-        for (ke, de) in stiffness.iter().zip(dofs.iter()) {
-            for (li, gi) in de.iter().enumerate() {
-                if self.constrained[*gi] {
-                    continue;
-                }
-                for (lj, gj) in de.iter().enumerate() {
-                    if self.constrained[*gj] {
+        for row_node in 0..bsr.n_nodes {
+            for idx in bsr.row_ptr[row_node]..bsr.row_ptr[row_node + 1] {
+                let col_node = bsr.col_idx[idx];
+                let blk = &bsr.blocks[idx];
+                for r in 0..6 {
+                    let gi = row_node * 6 + r;
+                    if self.constrained[gi] {
                         continue;
                     }
-                    matrix[free_of[*gi] * n + free_of[*gj]] += ke[li * 18 + lj];
+                    let fi = free_of[gi];
+                    for c in 0..6 {
+                        let gj = col_node * 6 + c;
+                        if self.constrained[gj] {
+                            continue;
+                        }
+                        matrix[fi * n + free_of[gj]] += blk[r * 6 + c];
+                    }
                 }
             }
         }
@@ -628,19 +744,11 @@ impl ShellExplicitModel {
 
     /// Applies the cached elastic stiffness to a vector.
     fn elastic_matvec(&self, u: &[f64]) -> Vec<f64> {
-        let ForceKernel::Elastic { stiffness, dofs } = &self.force else {
+        let ForceKernel::Elastic { bsr, .. } = &self.force else {
             unreachable!("elastic matvec needs the elastic kernel");
         };
         let mut out = vec![0.0; self.n_dofs];
-        for (ke, de) in stiffness.iter().zip(dofs.iter()) {
-            for (li, gi) in de.iter().enumerate() {
-                let mut row = 0.0;
-                for (lj, gj) in de.iter().enumerate() {
-                    row += ke[li * 18 + lj] * u[*gj];
-                }
-                out[*gi] += row;
-            }
-        }
+        bsr.matvec_into(u, &mut out);
         out
     }
 }

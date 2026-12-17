@@ -1239,21 +1239,6 @@ fn needs_geometric_nonlinearity(deck: &str) -> bool {
     deck == "shell_scordelis_lo"
 }
 
-/// Scatters corotational MITC4 quad forces to the global DOFs.
-fn corotational_quad_forces(form: &CorotationalQuadShellForm, u: &[f64]) -> Vec<f64> {
-    let mut forces = vec![0.0; form.num_global_dofs()];
-    for elem in 0..form.num_elements() {
-        for (dof, value) in form
-            .local_to_global(elem)
-            .iter()
-            .zip(form.element_residual(elem, u))
-        {
-            forces[*dof] += value;
-        }
-    }
-    forces
-}
-
 /// Builds warp-aware MITC4 quad elements for the deck quads.
 fn build_quad_elements(model: &ShellModel) -> Vec<QuadShellElement> {
     let point = |node: usize| {
@@ -1415,13 +1400,18 @@ fn shell_repeat_corotational(
 
     let start = std::time::Instant::now();
     let mut u = vec![0.0; n_dofs];
+    let mut u_prev = vec![0.0; n_dofs];
     let mut v = vec![0.0; n_dofs];
     let mut time = 0.0;
-    let mut internal = corotational_quad_forces(&form, &u);
+    let mut elem_scratch = vec![[0.0_f64; 24]; form.num_elements()];
+    let mut internal = vec![0.0; n_dofs];
+    let mut next_internal = vec![0.0; n_dofs];
+    form.assemble_forces_into(&u, &mut elem_scratch, &mut internal);
     let mut external = external_forces(model, &masses, 0.0)?;
+    let mut next_external = vec![0.0; n_dofs];
     let mut external_work = 0.0;
     for _ in 0..steps {
-        let u_prev = u.clone();
+        u_prev.copy_from_slice(&u);
         for dof in 0..n_dofs {
             if !model.pinned[dof] {
                 v[dof] += 0.5 * dt * (external[dof] - internal[dof]) / masses[dof];
@@ -1429,8 +1419,8 @@ fn shell_repeat_corotational(
             }
         }
         time += dt;
-        let next_internal = corotational_quad_forces(&form, &u);
-        let next_external = external_forces(model, &masses, time)?;
+        form.assemble_forces_into(&u, &mut elem_scratch, &mut next_internal);
+        fill_external_forces(model, &masses, time, &mut next_external)?;
         for dof in 0..n_dofs {
             if !model.pinned[dof] {
                 v[dof] += 0.5 * dt * (next_external[dof] - next_internal[dof]) / masses[dof];
@@ -1438,8 +1428,8 @@ fn shell_repeat_corotational(
                     0.5 * (external[dof] + next_external[dof]) * (u[dof] - u_prev[dof]);
             }
         }
-        internal = next_internal;
-        external = next_external;
+        std::mem::swap(&mut internal, &mut next_internal);
+        std::mem::swap(&mut external, &mut next_external);
         if !u.iter().chain(v.iter()).all(|value| value.is_finite()) {
             return Err("shell state became non-finite".to_string());
         }

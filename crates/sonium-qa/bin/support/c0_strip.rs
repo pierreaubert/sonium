@@ -111,8 +111,15 @@ fn local_velocity(e: &ShellElement, v: &[f64; DOFS]) -> [f64; 18] {
 /// The yield radius uses committed plastic strain. Its explicit increment is
 /// the trial equivalent-stress excess divided by Young's modulus. This is the
 /// legacy projection algorithm, not an associative three-dimensional J2 return.
-struct Ct3Material;
+struct Ct3Material {
+    compute_tangent: bool,
+}
 impl Ct3Material {
+    const fn explicit() -> Self {
+        Self {
+            compute_tangent: false,
+        }
+    }
     fn shear_modulus(&self) -> f64 {
         0.7173 / (2.0 * (1.0 + 0.3))
     }
@@ -131,12 +138,11 @@ impl StressUpdateModel for Ct3Material {
             [0.0, 0.0, self.shear_modulus()],
         ];
         let indices = [0, 1, 3];
-        let trial: [f64; 3] = std::array::from_fn(|i| {
-            state.stress[[0, 1, 5][i]]
-                + (0..3)
-                    .map(|j| elastic[i][j] * strain[indices[j]])
-                    .sum::<f64>()
-        });
+        let trial: [f64; 3] = [
+            state.stress[0] + elastic[0][0] * strain[0] + elastic[0][1] * strain[1],
+            state.stress[1] + elastic[1][0] * strain[0] + elastic[1][1] * strain[1],
+            state.stress[5] + elastic[2][2] * strain[3],
+        ];
         let [x, y, xy] = trial;
         let equivalent = (x * x + y * y - x * y + 3.0 * xy * xy).sqrt();
         let yield_stress = (0.00295 + 0.00543 * state.equiv_plastic_strain).min(0.00345);
@@ -148,21 +154,25 @@ impl StressUpdateModel for Ct3Material {
         };
         let mut stress = [0.0; 6];
         let mut tangent = [0.0; 36];
-        for i in 0..3 {
-            stress[indices[i]] = scale * trial[i];
-            for j in 0..3 {
-                let derivative = if yielding {
-                    let gradient = [
-                        (x - 0.5 * y) / equivalent,
-                        (y - 0.5 * x) / equivalent,
-                        3.0 * xy / equivalent,
-                    ];
-                    let dq = (0..3).map(|k| gradient[k] * elastic[k][j]).sum::<f64>();
-                    scale * (elastic[i][j] - trial[i] * dq / equivalent)
-                } else {
-                    elastic[i][j]
-                };
-                tangent[6 * indices[i] + indices[j]] = derivative;
+        stress[0] = scale * x;
+        stress[1] = scale * y;
+        stress[3] = scale * xy;
+        if self.compute_tangent {
+            for i in 0..3 {
+                for j in 0..3 {
+                    let derivative = if yielding {
+                        let gradient = [
+                            (x - 0.5 * y) / equivalent,
+                            (y - 0.5 * x) / equivalent,
+                            3.0 * xy / equivalent,
+                        ];
+                        let dq = (0..3).map(|k| gradient[k] * elastic[k][j]).sum::<f64>();
+                        scale * (elastic[i][j] - trial[i] * dq / equivalent)
+                    } else {
+                        elastic[i][j]
+                    };
+                    tangent[6 * indices[i] + indices[j]] = derivative;
+                }
             }
         }
         StressUpdate {
@@ -209,7 +219,7 @@ pub fn solve(dt: f64) -> Result<Vec<Sample>, String> {
             }
         }
     }
-    let material = Ct3Material;
+    let material = Ct3Material::explicit();
     let hook = ElasticShearHook::new(material.shear_modulus());
     let mut flags = DefShell::explicit_defaults();
     flags.tri = TriShellFormulation::C0;
@@ -580,7 +590,9 @@ mod tests {
 
     #[test]
     fn radial_plane_stress_projection_and_tangent() {
-        let model = Ct3Material;
+        let model = Ct3Material {
+            compute_tangent: true,
+        };
         let mut state = PlasticState::new_3d();
         let strain = [0.02, -0.004, 0.0, 0.01, 0.0, 0.0];
         let result = model.update(&state, &strain);

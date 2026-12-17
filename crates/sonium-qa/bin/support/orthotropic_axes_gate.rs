@@ -136,9 +136,18 @@ fn compare(c: &Case, a: &Golden, b: &Golden, original: bool) -> Result<QaResult,
     if a.channels.keys().ne(b.channels.keys()) {
         return Err("refinement changed channel coverage".into());
     }
-    let coarse = native::solve(DT)?;
-    let fine = native::solve(DT / 2.0)?;
+    let solve_start = std::time::Instant::now();
+    let (coarse, fine) = std::thread::scope(|s| {
+        let h_coarse = s.spawn(|| native::solve(DT));
+        let fine = native::solve(DT / 2.0);
+        let coarse = h_coarse
+            .join()
+            .map_err(|_| "coarse orthotropic thread panicked".to_string())?;
+        Ok::<_, String>((coarse?, fine?))
+    })?;
+    let solve_ms = solve_start.elapsed().as_millis() as u64;
     let mut result=QaResult::passed(c.id).requested_backend("cpu").actual_backend("cpu")
+        .timing_ms("solve_ms", solve_ms)
         .reference(format!("Original {} physical cards, timestep-only refinements 0.01 and 0.005",c.name))
         .reference_checksum(format!("reference:{};half:{}",sha(if original {c.original}else{c.reference}),sha(c.half)))
         .input_checksum(format!("starter:{};engine:{};refined:{};half:{}",c.starter_sha,c.engine_sha,sha(c.refined_engine),sha(c.half_engine)))

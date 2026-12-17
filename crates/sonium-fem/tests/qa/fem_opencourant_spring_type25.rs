@@ -290,9 +290,16 @@ fn compare_against(
     }
     queries.sort_by(f64::total_cmp);
     queries.dedup();
-    let coarse = solve(DT, &queries);
-    let fine = solve(DT / 2.0, &queries);
+    let solve_start = std::time::Instant::now();
+    let (coarse, fine) = std::thread::scope(|s| {
+        let h_coarse = s.spawn(|| solve(DT, &queries));
+        let fine = solve(DT / 2.0, &queries);
+        let coarse = h_coarse.join().expect("coarse spring-type25 thread panicked");
+        (coarse, fine)
+    });
+    let solve_ms = solve_start.elapsed().as_millis() as u64;
     let mut result=QaResult::passed(ID).requested_backend("cpu").actual_backend("cpu")
+        .timing_ms("solve_ms", solve_ms)
         .reference(if engine_sha==ENGINE_SHA {"OpenCourant original Type25 physical histories"} else {"OpenCourant original Type25 model, independently refined timestep; original coarse reference retained"})
         .reference_checksum(format!("sha256:{:x}",Sha256::digest(reference_json.as_bytes())))
         .input_checksum(format!("starter-sha256:{STARTER_SHA};engine-sha256:{engine_sha}"))

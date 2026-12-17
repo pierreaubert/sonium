@@ -26,7 +26,7 @@ class QaOpencourantRunnerTest(unittest.TestCase):
             manifest_by_bin=manifest,
             registry=registry,
         )
-        self.assertEqual(len(miniqa_fast), 37)
+        self.assertEqual(len(miniqa_fast), 19)
 
         miniqa_all = runner.select_targets(
             suite="miniqa",
@@ -60,7 +60,7 @@ class QaOpencourantRunnerTest(unittest.TestCase):
             manifest_by_bin=manifest,
             registry=registry,
         )
-        self.assertEqual(len(expensive_only), 11)
+        self.assertEqual(len(expensive_only), 29)
         self.assertTrue(all(i["group"] == "miniqa-expensive" for i in expensive_only))
 
         standard = runner.select_targets(
@@ -72,8 +72,8 @@ class QaOpencourantRunnerTest(unittest.TestCase):
             manifest_by_bin=manifest,
             registry=registry,
         )
-        # 6 c3-native + 1 funct-python + 15 c3-live + 37 miniqa-parity + 6 miniqa-replay = 65
-        self.assertEqual(len(standard), 65)
+        # 6 c3-native + 1 funct-python + 15 c3-live + 19 fast miniqa-parity + 6 miniqa-replay = 47
+        self.assertEqual(len(standard), 47)
         self.assertTrue(all(i["group"] != "miniqa-expensive" for i in standard))
 
     def test_parse_accuracy_and_perf(self) -> None:
