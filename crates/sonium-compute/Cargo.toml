@@ -105,7 +105,7 @@ bench-openblas = []
 
 [dev-dependencies]
 sonium-bem.workspace = true
-sonium-qa-support.workspace = true
+sonium-qa-support = { workspace = true, features = ["proptest-support"] }
 sonium-solvers.workspace = true
 sonium-wave.workspace = true
 approx = { workspace = true }

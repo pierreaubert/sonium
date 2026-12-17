@@ -29,7 +29,7 @@ priority = 100
 test-threads = "num-cpus"
 fail-fast = false
 slow-timeout = "300s"
-default-filter = "binary(/^(metamorphic_proptests|fuzz_regression|proptest.*|property_tests)$/)"
+default-filter = "binary(/^(metamorphic_proptests|fuzz_regression|proptest.*|property_tests|stateful_.*)$/)"
 
 # T2 weekly soak: same selection as t1, longer per-test timeout; recipes
 # raise PROPTEST_CASES further.
@@ -37,4 +37,4 @@ default-filter = "binary(/^(metamorphic_proptests|fuzz_regression|proptest.*|pro
 test-threads = "num-cpus"
 fail-fast = false
 slow-timeout = "1800s"
-default-filter = "binary(/^(metamorphic_proptests|fuzz_regression|proptest.*|property_tests)$/)"
+default-filter = "binary(/^(metamorphic_proptests|fuzz_regression|proptest.*|property_tests|stateful_.*)$/)"
