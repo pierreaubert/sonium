@@ -63,6 +63,10 @@ meshlang = ["dep:meshlang-compiler", "dep:tempfile", "mshio"]
 name = "wolfram_golden_meshlang"
 required-features = ["meshlang"]
 
+[[test]]
+name = "msh_loader_regression"
+required-features = ["mshio"]
+
 [[bench]]
 name = "tetrahedralize_bench"
 harness = false

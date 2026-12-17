@@ -36,6 +36,7 @@ pub fn load_gmsh(path: impl AsRef<Path>) -> Result<Mesh, String> {
 /// Parse MSH bytes and convert to a [`Mesh`].
 pub fn from_msh_bytes(bytes: &[u8]) -> Result<Mesh, String> {
     let physical_groups = parse_physical_names(bytes)?;
+    validate_ascii_nodes_header(bytes)?;
     let msh = mshio::parse_msh_bytes(bytes).map_err(|e| format!("MSH parse error: {e}"))?;
     let mut mesh = from_msh_file(&msh)?;
     for (dimension, tag, name) in physical_groups {
@@ -43,6 +44,62 @@ pub fn from_msh_bytes(bytes: &[u8]) -> Result<Mesh, String> {
             .map_err(|error| format!("invalid $PhysicalNames entry: {error}"))?;
     }
     Ok(mesh)
+}
+
+/// Guards against `mshio` 0.4.2's unguarded integer underflows in ASCII `$Nodes`
+/// section headers (`num_nodes - 1` when `num_nodes == 0`, and
+/// `max_node_tag - min_node_tag` when `max_node_tag < min_node_tag`).
+fn validate_ascii_nodes_header(bytes: &[u8]) -> Result<(), String> {
+    let text = String::from_utf8_lossy(bytes);
+    let mut lines = text.lines();
+    let mut is_ascii_v4 = false;
+
+    while let Some(line) = lines.next() {
+        match line.trim() {
+            "$MeshFormat" => {
+                if let Some(fmt_line) = lines.next() {
+                    let mut parts = fmt_line.split_whitespace();
+                    let version = parts.next().unwrap_or_default();
+                    let file_type = parts.next().unwrap_or_default();
+                    is_ascii_v4 = version.starts_with("4.") && file_type == "0";
+                }
+            }
+            "$Nodes" if is_ascii_v4 => {
+                if let Some(header) = lines.next() {
+                    let nums: Vec<u64> = header
+                        .split_whitespace()
+                        .take(4)
+                        .filter_map(|tok| {
+                            let digits: String =
+                                tok.chars().take_while(|c| c.is_ascii_digit()).collect();
+                            if digits.is_empty() {
+                                None
+                            } else {
+                                digits.parse::<u64>().ok()
+                            }
+                        })
+                        .collect();
+                    if nums.len() == 4 {
+                        let (_num_blocks, num_nodes, min_tag, max_tag) =
+                            (nums[0], nums[1], nums[2], nums[3]);
+                        if num_nodes == 0 {
+                            return Err(
+                                "MSH parse error: $Nodes section declares zero nodes".into()
+                            );
+                        }
+                        if max_tag < min_tag {
+                            return Err(format!(
+                                "MSH parse error: $Nodes max_node_tag ({max_tag}) < min_node_tag ({min_tag})"
+                            ));
+                        }
+                    }
+                }
+                break;
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// Parse the optional ASCII `$PhysicalNames` section.
