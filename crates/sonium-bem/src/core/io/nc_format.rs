@@ -608,24 +608,33 @@ fn parse_int_line_checked(line: &str, line_number: usize) -> Result<Vec<i32>, Nc
 }
 
 /// Parse a line of floats
+///
+/// Unparseable and non-finite tokens are both dropped: `f64` parsing accepts
+/// "NaN"/"inf", but those are malformed data for every downstream consumer
+/// (e.g. `PhysicsParams::validate` rejects non-finite values). Note that
+/// dropping shifts remaining positions — the lenient path has never been
+/// position-stable; callers requiring exact columns must use the checked
+/// variant.
 fn parse_float_line(line: &str) -> Vec<f64> {
     line.split_whitespace()
-        .filter_map(|s| {
-            // Handle scientific notation with space (e.g., "0.0 e+00")
-            let s = s.replace(" ", "");
-            s.parse::<f64>().ok()
-        })
+        .filter_map(|s| s.parse::<f64>().ok().filter(|value| value.is_finite()))
         .collect()
 }
 
 fn parse_float_line_checked(line: &str, line_number: usize) -> Result<Vec<f64>, NcParseError> {
     line.split_whitespace()
-        .map(|token| {
-            let compact = token.replace(' ', "");
-            compact.parse::<f64>().map_err(|_| NcParseError::Parse {
+        .map(|token| -> Result<f64, NcParseError> {
+            let value = token.parse::<f64>().map_err(|_| NcParseError::Parse {
                 line: line_number,
                 message: format!("invalid numeric token {token:?}"),
-            })
+            })?;
+            if !value.is_finite() {
+                return Err(NcParseError::Parse {
+                    line: line_number,
+                    message: format!("non-finite numeric token {token:?}"),
+                });
+            }
+            Ok(value)
         })
         .collect()
 }
@@ -639,9 +648,16 @@ fn parse_boundary_line(line: &str) -> Option<BoundarySpec> {
         let elem_start = parts[1].parse().ok()?;
         let elem_end = parts[3].parse().ok()?;
         let bc_type = parts[4].to_string();
-        let value_re = parts[5].parse().ok()?;
+        // Non-finite amplitudes are malformed data, not boundary conditions.
+        let value_re = parts[5]
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())?;
         let curve_re = parts[6].parse().ok()?;
-        let value_im = parts[7].parse().ok()?;
+        let value_im = parts[7]
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())?;
         let curve_im = parts[8].parse().ok()?;
 
         return Some(BoundarySpec {
@@ -660,7 +676,7 @@ fn parse_boundary_line(line: &str) -> Option<BoundarySpec> {
 
 /// Parse a plane wave line
 fn parse_plane_wave_line(line: &str) -> Option<PlaneWaveSource> {
-    let values = parse_float_line(line);
+    let values = parse_float_line_checked(line, 0).ok()?;
     if values.len() >= 8 {
         Some(PlaneWaveSource {
             direction: [values[1], values[2], values[3]],
@@ -676,7 +692,7 @@ fn parse_plane_wave_line(line: &str) -> Option<PlaneWaveSource> {
 
 /// Parse a point source line
 fn parse_point_source_line(line: &str) -> Option<PointSource> {
-    let values = parse_float_line(line);
+    let values = parse_float_line_checked(line, 0).ok()?;
     if values.len() >= 8 {
         Some(PointSource {
             position: [values[1], values[2], values[3]],
@@ -956,5 +972,58 @@ END
             parse_nc_input_string(&incomplete, PathBuf::from(".")),
             Err(NcParseError::MissingSection(section)) if section == "END"
         ));
+    }
+
+    #[test]
+    fn checked_float_parser_rejects_nonfinite_tokens() {
+        // `f64` parsing accepts "NaN"/"inf"; a checked numeric record must
+        // still treat them as malformed so non-finite values never reach
+        // the solver configuration.
+        assert!(matches!(
+            parse_float_line_checked("NaN 1.0 2.0", 7),
+            Err(NcParseError::Parse { line: 7, .. })
+        ));
+        assert!(matches!(
+            parse_float_line_checked("1.0 inf -inf", 3),
+            Err(NcParseError::Parse { line: 3, .. })
+        ));
+        assert!(matches!(
+            parse_float_line_checked("infinity -infinity nan 1e400", 4),
+            Err(NcParseError::Parse { line: 4, .. })
+        ));
+        assert!(parse_float_line_checked("1.0 2.5e0 -3.0", 1).is_ok());
+    }
+
+    #[test]
+    fn lenient_float_parser_drops_nonfinite_tokens() {
+        // The lenient path drops unparseable tokens; non-finite values are
+        // malformed data too and must not survive into a source record.
+        assert_eq!(parse_float_line("1.0 NaN inf -infinity 1e400 2.0"), vec![1.0, 2.0]);
+    }
+
+    #[test]
+    fn nonfinite_main_params_iv_returns_typed_parse_error() {
+        let malformed = SAMPLE_NC_INP.replace(
+            "343 1.21 1.0 0.0 0.0 0.0 0.0",
+            "NaN 1.21 1.0 0.0 0.0 0.0 0.0",
+        );
+        assert!(matches!(
+            parse_nc_input_string(&malformed, PathBuf::from(".")),
+            Err(NcParseError::Parse { .. })
+        ));
+    }
+
+    #[test]
+    fn nonfinite_source_and_boundary_lines_are_rejected() {
+        // Reject non-finite tokens even when extra trailing columns are present,
+        // so dropping a token can never shift columns into a corrupted source.
+        assert!(parse_plane_wave_line("1 NaN 0.0 0.0 1.0 0 1.0 0").is_none());
+        assert!(parse_plane_wave_line("1 NaN 0.0 0.0 1.0 0 1.0 0 99.0").is_none());
+        assert!(parse_plane_wave_line("1 0.0 -1.0 0.0 1.0 0 0.0 0").is_some());
+        assert!(parse_point_source_line("1 inf 0.0 0.0 1.0 0 1.0 0 99.0").is_none());
+        assert!(parse_point_source_line("1 0.0 0.0 0.0 1.0 0 0.0 0").is_some());
+        assert!(parse_boundary_line("ELEM 1 TO 10 VELO NaN 0 0.0 0").is_none());
+        assert!(parse_boundary_line("ELEM 1 TO 10 VELO 1.0 0 inf 0").is_none());
+        assert!(parse_boundary_line("ELEM 1 TO 10 VELO 1.0 0 0.0 0").is_some());
     }
 }
