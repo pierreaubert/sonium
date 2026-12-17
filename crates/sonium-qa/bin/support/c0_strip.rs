@@ -237,6 +237,8 @@ pub fn solve(dt: f64) -> Result<Vec<Sample>, String> {
         }
     }
     let mut output = Vec::new();
+    let mut midpoint = [Point::new_3d(0.0, 0.0, 0.0); 32];
+    let mut scratch_states = Vec::with_capacity(5);
     for step in 0..=steps {
         if step % stride == 0 {
             let centered: [f64; DOFS] = std::array::from_fn(|i| {
@@ -324,17 +326,13 @@ pub fn solve(dt: f64) -> Result<Vec<Sample>, String> {
         if step == steps {
             break;
         }
-        let midpoint: Vec<_> = position
-            .iter()
-            .enumerate()
-            .map(|(n, p)| {
-                Point::new_3d(
-                    p.x + 0.5 * dt * velocity[6 * n],
-                    p.y + 0.5 * dt * velocity[6 * n + 1],
-                    p.z + 0.5 * dt * velocity[6 * n + 2],
-                )
-            })
-            .collect();
+        for (n, p) in position.iter().enumerate() {
+            midpoint[n] = Point::new_3d(
+                p.x + 0.5 * dt * velocity[6 * n],
+                p.y + 0.5 * dt * velocity[6 * n + 1],
+                p.z + 0.5 * dt * velocity[6 * n + 2],
+            );
+        }
         for (n, p) in position.iter_mut().enumerate() {
             p.x += dt * velocity[6 * n];
             p.y += dt * velocity[6 * n + 1];
@@ -351,18 +349,29 @@ pub fn solve(dt: f64) -> Result<Vec<Sample>, String> {
             // C3FORC3 selects IFRAM_OLD=1; CMAIN3/MULAWC advance those local
             // components directly. An additional Jaumann spin would change
             // this formulation's constitutive transport.
-            let old = layers[index].clone();
+            let old_stress: [[f64; 3]; 5] = std::array::from_fn(|p| {
+                let s = &layers[index].states[p].stress;
+                [s[0], s[1], s[5]]
+            });
+            let old_shear = layers[index].transverse_shear;
             let response = geometry
-                .advance_layers(&mut layers[index], &material, &hook, &flags, &v, dt)
+                .advance_layers_with_scratch(
+                    &mut layers[index],
+                    &material,
+                    &hook,
+                    &flags,
+                    &v,
+                    dt,
+                    &mut scratch_states,
+                )
                 .map_err(|e| format!("element {index} step {step}: {e}"))?;
-            for ((a, b), point) in old
-                .states
+            for ((a, b), point) in old_stress
                 .iter()
                 .zip(&layers[index].states)
-                .zip(&old.points)
+                .zip(&layers[index].points)
             {
                 for k in 0..3 {
-                    let stress = 0.5 * (a.stress[[0, 1, 5][k]] + b.stress[[0, 1, 5][k]]);
+                    let stress = 0.5 * (a[k] + b.stress[[0, 1, 5][k]]);
                     let membrane = geometry.area() * dt * stress * point.weight * rates[k];
                     let bending =
                         geometry.area() * dt * stress * point.moment_weight * rates[3 + k];
@@ -377,7 +386,7 @@ pub fn solve(dt: f64) -> Result<Vec<Sample>, String> {
                 * (0..2)
                     .map(|k| {
                         0.5 * shear_factor
-                            * (old.transverse_shear[k] + layers[index].transverse_shear[k])
+                            * (old_shear[k] + layers[index].transverse_shear[k])
                             * rates[6 + k]
                     })
                     .sum::<f64>();

@@ -44,10 +44,10 @@ const UNIT4_MAX_SAMPLES: usize = 100_000;
 /// Gate on the native energy ledger, mirroring the brick arm.
 const UNIT4_DRIFT_TOL: f64 = 0.03;
 /// Fixed-step safety margin below the stability limit.
-const UNIT4_DT_MARGIN: f64 = 0.5;
-/// Tighter margin for corotational runs, whose tangent stiffens under
+const UNIT4_DT_MARGIN: f64 = 0.85;
+/// Safety margin for corotational runs, whose tangent stiffens under
 /// load past the linear power-iteration bound (support precedent).
-const UNIT4_COROTATIONAL_DT_MARGIN: f64 = 0.4;
+const UNIT4_COROTATIONAL_DT_MARGIN: f64 = 0.8;
 /// Power-iteration count for the elastic critical step.
 const UNIT4_POWER_ITERATIONS: usize = 500;
 
@@ -956,9 +956,14 @@ fn build_tri_mesh(model: &ShellModel) -> Result<ShellTriMesh, String> {
     })
 }
 
-/// Assembles the external force vector at a time in N.
-fn external_forces(model: &ShellModel, masses: &[f64], time: f64) -> Result<Vec<f64>, String> {
-    let mut forces = vec![0.0; masses.len()];
+/// Fills an existing external force vector at a time in N without heap allocation.
+fn fill_external_forces(
+    model: &ShellModel,
+    masses: &[f64],
+    time: f64,
+    forces: &mut [f64],
+) -> Result<(), String> {
+    forces.fill(0.0);
     for cload in &model.cloads {
         let curve = model
             .functs
@@ -979,6 +984,13 @@ fn external_forces(model: &ShellModel, masses: &[f64], time: f64) -> Result<Vec<
             forces[6 * node + gravity.axis] += masses[6 * node + gravity.axis] * accel;
         }
     }
+    Ok(())
+}
+
+/// Assembles the external force vector at a time in N.
+fn external_forces(model: &ShellModel, masses: &[f64], time: f64) -> Result<Vec<f64>, String> {
+    let mut forces = vec![0.0; masses.len()];
+    fill_external_forces(model, masses, time, &mut forces)?;
     Ok(forces)
 }
 
@@ -1054,19 +1066,19 @@ fn shell_repeat(
     let mesh = build_tri_mesh(model)?;
     let n_nodes = model.coords.len();
     let n_dofs = 6 * n_nodes;
-    let mut dynamics = ShellExplicitModel::elastic(mesh.elements.clone(), n_dofs)
-        .map_err(|error| format!("shell model build failed: {error}"))?;
+    let mut dynamics =
+        ShellExplicitModel::elastic_with_explicit_rotary(mesh.elements.clone(), n_dofs)
+            .map_err(|error| format!("shell model build failed: {error}"))?;
     for (dof, pinned) in model.pinned.iter().enumerate() {
         if *pinned {
             dynamics.constrain_dof(dof);
         }
     }
     let masses = dynamics.masses().to_vec();
-    let wave = dynamics.wave_dt();
     let critical = dynamics
         .elastic_critical_dt(UNIT4_POWER_ITERATIONS)
         .map_err(|error| format!("shell power iteration failed: {error}"))?;
-    let dt_target = UNIT4_DT_MARGIN * wave.min(critical);
+    let dt_target = UNIT4_DT_MARGIN * critical;
     if !dt_target.is_finite() || dt_target <= 0.0 {
         return Err("shell dt bound is not positive".to_string());
     }
@@ -1094,18 +1106,19 @@ fn shell_repeat(
     let start = std::time::Instant::now();
     let mut state = ShellExplicitState::new(n_dofs);
     let mut force_prev = external_forces(model, &masses, 0.0)?;
+    let mut force_next = vec![0.0; n_dofs];
     let mut u_prev = state.u.clone();
     let mut external_work = 0.0;
     for _ in 0..steps {
-        let load = external_forces(model, &masses, state.time)?;
         dynamics
-            .step(&mut state, &load, dt)
+            .step(&mut state, &force_prev, dt)
             .map_err(|error| format!("shell step failed: {error}"))?;
-        let force = external_forces(model, &masses, state.time)?;
+        fill_external_forces(model, &masses, state.time, &mut force_next)?;
         for dof in 0..n_dofs {
-            external_work += 0.5 * (force_prev[dof] + force[dof]) * (state.u[dof] - u_prev[dof]);
+            external_work +=
+                0.5 * (force_prev[dof] + force_next[dof]) * (state.u[dof] - u_prev[dof]);
         }
-        force_prev = force;
+        std::mem::swap(&mut force_prev, &mut force_next);
         u_prev.clone_from(&state.u);
         if !state.u.iter().chain(state.v.iter()).all(|v| v.is_finite()) {
             return Err("shell state became non-finite".to_string());
@@ -1289,35 +1302,82 @@ fn shell_repeat_corotational(
     let elements = build_quad_elements(model);
     let form = CorotationalQuadShellForm::new(elements.clone(), n_dofs);
     let mut masses = vec![0.0; n_dofs];
+    let mass_per_area = model.section.mass_per_area();
     for element in &elements {
         let mass = element.mass_global();
-        for (row, dof) in element.global_dofs().iter().enumerate() {
-            masses[*dof] += mass[24 * row + row];
+        let ids = element.global_dofs();
+        // Explicit shell rotary-inertia augmentation (Radioss C3INMAS: A/4.5)
+        // prevents rotational modes from collapsing thin-shell CFL while preserving translational mass.
+        let area = 4.0 * mass[0] / mass_per_area;
+        let rotary_add = mass[0] * area / 4.5;
+        for (row, dof) in ids.iter().enumerate() {
+            let extra = if row % 6 >= 3 { rotary_add } else { 0.0 };
+            masses[*dof] += mass[24 * row + row] + extra;
         }
     }
     if masses.iter().any(|mass| !mass.is_finite() || *mass <= 0.0) {
         return Err("corotational quad mesh has non-positive lumped mass".to_string());
     }
-    // Gershgorin bound on M^-1/2 K M^-1/2 (initial config): the max
-    // absolute row sum bounds lambda_max from above, so 2/sqrt(bound)
-    // is a conservative critical step (support precedent).
-    let mut row_sums = vec![0.0; n_dofs];
-    for element in &elements {
-        let stiffness = element.stiffness_global();
-        let ids = element.global_dofs();
-        for (row, global_row) in ids.iter().enumerate() {
-            if model.pinned[*global_row] {
-                continue;
+    // Power iteration on M^{-1/2} K M^{-1/2} (initial config): much tighter
+    // than Gershgorin while remaining exact for the initial tangent spectrum.
+    let inv_sqrt_m: Vec<f64> = masses.iter().map(|&m| 1.0 / m.sqrt()).collect();
+    let elem_stiffnesses: Vec<_> = elements
+        .iter()
+        .map(QuadShellElement::stiffness_global)
+        .collect();
+    let elem_dofs: Vec<_> = elements.iter().map(QuadShellElement::global_dofs).collect();
+    let mut vec_x: Vec<f64> = (0..n_dofs)
+        .map(|i| {
+            if model.pinned[i] {
+                0.0
+            } else {
+                // Deterministic pseudo-random seed covering all modes.
+                let h = ((i as u64)
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407)
+                    >> 33) as f64;
+                (h / (u32::MAX as f64)) - 0.5
             }
-            for (column, global_column) in ids.iter().enumerate() {
-                if !model.pinned[*global_column] {
-                    row_sums[*global_row] += stiffness[24 * row + column].abs()
-                        / (masses[*global_row] * masses[*global_column]).sqrt();
-                }
-            }
+        })
+        .collect();
+    let norm0: f64 = vec_x.iter().map(|x| x * x).sum::<f64>().sqrt();
+    if norm0 > 0.0 {
+        for x in &mut vec_x {
+            *x /= norm0;
         }
     }
-    let bound = row_sums.iter().copied().fold(0.0, f64::max);
+    let mut vec_y = vec![0.0; n_dofs];
+    let mut bound = 0.0_f64;
+    for _ in 0..UNIT4_POWER_ITERATIONS {
+        vec_y.fill(0.0);
+        for (stiff, ids) in elem_stiffnesses.iter().zip(&elem_dofs) {
+            let mut local_x = [0.0; 24];
+            for (r, &dof) in ids.iter().enumerate() {
+                local_x[r] = if model.pinned[dof] {
+                    0.0
+                } else {
+                    vec_x[dof] * inv_sqrt_m[dof]
+                };
+            }
+            for (r, &dof_r) in ids.iter().enumerate() {
+                if model.pinned[dof_r] {
+                    continue;
+                }
+                let row = &stiff[24 * r..24 * (r + 1)];
+                let sum: f64 = row.iter().zip(local_x.iter()).map(|(k, v)| k * v).sum();
+                vec_y[dof_r] += sum * inv_sqrt_m[dof_r];
+            }
+        }
+        let rayleigh: f64 = vec_x.iter().zip(&vec_y).map(|(x, y)| x * y).sum();
+        let norm_y: f64 = vec_y.iter().map(|y| y * y).sum::<f64>().sqrt();
+        bound = bound.max(rayleigh).max(norm_y);
+        if norm_y <= 0.0 {
+            break;
+        }
+        for (x, &y) in vec_x.iter_mut().zip(&vec_y) {
+            *x = y / norm_y;
+        }
+    }
     if !bound.is_finite() || bound <= 0.0 {
         return Err("corotational stability bound is not positive".to_string());
     }

@@ -153,7 +153,7 @@ impl J2Material {
 }
 
 /// State variables at a material integration point.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct PlasticState {
     /// Cauchy stress (Voigt notation): 6 components for 3D, 3 for plane stress/strain.
     pub stress: Vec<f64>,
@@ -163,6 +163,24 @@ pub struct PlasticState {
     pub equiv_plastic_strain: f64,
     /// Whether the point is currently yielding.
     pub yielding: bool,
+}
+
+impl Clone for PlasticState {
+    fn clone(&self) -> Self {
+        Self {
+            stress: self.stress.clone(),
+            back_stress: self.back_stress.clone(),
+            equiv_plastic_strain: self.equiv_plastic_strain,
+            yielding: self.yielding,
+        }
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.stress.clone_from(&source.stress);
+        self.back_stress.clone_from(&source.back_stress);
+        self.equiv_plastic_strain = source.equiv_plastic_strain;
+        self.yielding = source.yielding;
+    }
 }
 
 impl PlasticState {

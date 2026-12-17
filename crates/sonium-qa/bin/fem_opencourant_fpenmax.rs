@@ -189,24 +189,36 @@ fn compare(model: &native::Model, refs: &[Golden; 2]) -> Result<QaResult, String
     Ok(result)
 }
 fn run() -> Result<QaResult, String> {
+    let solve_start = std::time::Instant::now();
     let model = native::Model::original()?;
-    let refs = [
-        read_reference(
-            include_bytes!(
-                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz"
-            ),
-            COARSE_ENGINE,
-            "0.050000",
-        )?,
-        read_reference(
+    let solve_ms = solve_start.elapsed().as_millis() as u64;
+    let load_start = std::time::Instant::now();
+    let (coarse, fine) = std::thread::scope(|s| {
+        let h_coarse = s.spawn(|| {
+            read_reference(
+                include_bytes!(
+                    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz"
+                ),
+                COARSE_ENGINE,
+                "0.050000",
+            )
+        });
+        let fine = read_reference(
             include_bytes!(
                 "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"
             ),
             FINE_ENGINE,
             "0.025000",
-        )?,
-    ];
-    compare(&model, &refs)
+        );
+        let coarse = h_coarse
+            .join()
+            .map_err(|_| "fpenmax coarse load thread panicked".to_string())?;
+        Ok::<_, String>((coarse?, fine?))
+    })?;
+    let load_ms = load_start.elapsed().as_millis() as u64;
+    Ok(compare(&model, &[coarse, fine])?
+        .timing_ms("solve_ms", solve_ms)
+        .timing_ms("load_ms", load_ms))
 }
 fn main() -> ExitCode {
     let result = run().unwrap_or_else(|e| QaResult::failed(ID, e));

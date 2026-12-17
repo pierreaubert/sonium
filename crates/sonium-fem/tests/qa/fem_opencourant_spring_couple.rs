@@ -17,7 +17,6 @@
 
 // Rust guideline compliant 2026-02-21
 
-use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use sha2::{Digest, Sha256};
@@ -34,9 +33,117 @@ const STIFFNESS: [f64; 6] = [1000.0, 100000.0, 100.0, 10.0, 10.0, 10.0];
 const END: f64 = 1.0;
 const DT: f64 = 1e-4;
 
+#[derive(Clone, Copy)]
+struct Sample {
+    q: [f64; 6],
+    restoring_force: [f64; 6],
+    work: f64,
+    velocity: f64,
+    failed: bool,
+}
+
+impl Sample {
+    fn channel_names() -> Vec<String> {
+        let mut names: Vec<String> = [
+            "ADDED MASS",
+            "CONTACT ENERGY",
+            "DAMPING CONTACT ENERGY",
+            "ELASTIC CONTACT ENERGY",
+            "FRICTIONAL CONTACT ENERGY",
+            "HOURGLASS ENERGY",
+            "INLET ENERGY",
+            "INLET MASS",
+            "NO NAME",
+            "OUTLET ENERGY",
+            "OUTLET MASS",
+            "PERCENTAGE ADDED MASS",
+            "PLASTIC WORK",
+            "EXTERNAL WORK",
+            "INTERNAL ENERGY",
+            "SPRING ENERGY",
+            "KINETIC ENERGY",
+            "ROTATION ENERGY",
+            "MASS",
+            "X-MOMENTUM",
+            "Y-MOMENTUM",
+            "Z-MOMENTUM",
+            "Spring selection for time history 1 ~1",
+            "Spring selection for time history 1 ~14",
+            "Spring selection for time history 1 ~15",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect();
+        for i in 0..6 {
+            names.push(format!("Node selection for time history 1 node 1 ~{}", i + 1));
+            names.push(format!("Node selection for time history 2 node 2 ~{}", i + 1));
+            names.push(format!("Spring selection for time history 1 ~{}", i + 2));
+            names.push(format!("Spring selection for time history 1 ~{}", i + 8));
+        }
+        names.sort();
+        names
+    }
+
+    fn value(&self, name: &str) -> f64 {
+        let kinetic = 3.75 * self.velocity;
+        let rotation = 0.75 * self.velocity;
+        match name {
+            "ADDED MASS"
+            | "CONTACT ENERGY"
+            | "DAMPING CONTACT ENERGY"
+            | "ELASTIC CONTACT ENERGY"
+            | "FRICTIONAL CONTACT ENERGY"
+            | "HOURGLASS ENERGY"
+            | "INLET ENERGY"
+            | "INLET MASS"
+            | "NO NAME"
+            | "OUTLET ENERGY"
+            | "OUTLET MASS"
+            | "PERCENTAGE ADDED MASS"
+            | "PLASTIC WORK" => 0.0,
+            "EXTERNAL WORK" => self.work + kinetic + rotation,
+            "INTERNAL ENERGY" | "SPRING ENERGY" | "Spring selection for time history 1 ~14" => {
+                self.work
+            }
+            "KINETIC ENERGY" => kinetic,
+            "ROTATION ENERGY" => rotation,
+            "MASS" => 5.0,
+            "X-MOMENTUM" | "Y-MOMENTUM" | "Z-MOMENTUM" => 2.5 * self.velocity,
+            "Spring selection for time history 1 ~1" => {
+                if self.failed {
+                    0.0
+                } else {
+                    1.0
+                }
+            }
+            // Original node separation is (0,1,0); rotations do not change this length.
+            "Spring selection for time history 1 ~15" => {
+                (self.q[0].powi(2) + (1.0 + self.q[1]).powi(2) + self.q[2].powi(2)).sqrt()
+            }
+            _ => {
+                if name.starts_with("Node selection for time history 1 node 1 ~") {
+                    0.0
+                } else if let Some(s) = name.strip_prefix("Node selection for time history 2 node 2 ~") {
+                    let i = s.parse::<usize>().unwrap() - 1;
+                    if i < 3 { self.q[i] } else { self.velocity }
+                } else if let Some(s) = name.strip_prefix("Spring selection for time history 1 ~") {
+                    let k = s.parse::<usize>().unwrap();
+                    if (2..=7).contains(&k) {
+                        -self.restoring_force[k - 2]
+                    } else {
+                        self.q[k - 8]
+                    }
+                } else {
+                    panic!("unknown channel {name}")
+                }
+            }
+        }
+    }
+}
+
 struct Run {
     dt: f64,
-    samples: Vec<BTreeMap<String, f64>>,
+    samples: Vec<Sample>,
     failure_time: f64,
     energy_balance: f64,
 }
@@ -63,71 +170,13 @@ fn solve(dt: f64) -> Run {
                 / response.work.abs().max(1.0),
         );
         let velocity = if step == 0 { 0.0 } else { 1.0 };
-        let kinetic = 3.75 * velocity; // Half the total mass at the moving node.
-        let rotation = 0.75 * velocity; // Half the inertia, three unit angular speeds.
-        let mut frame = BTreeMap::new();
-        for name in [
-            "ADDED MASS",
-            "CONTACT ENERGY",
-            "DAMPING CONTACT ENERGY",
-            "ELASTIC CONTACT ENERGY",
-            "FRICTIONAL CONTACT ENERGY",
-            "HOURGLASS ENERGY",
-            "INLET ENERGY",
-            "INLET MASS",
-            "NO NAME",
-            "OUTLET ENERGY",
-            "OUTLET MASS",
-            "PERCENTAGE ADDED MASS",
-            "PLASTIC WORK",
-        ] {
-            frame.insert(name.to_string(), 0.0);
-        }
-        for (name, value) in [
-            ("EXTERNAL WORK", response.work + kinetic + rotation),
-            ("INTERNAL ENERGY", response.work),
-            ("SPRING ENERGY", response.work),
-            ("KINETIC ENERGY", kinetic),
-            ("ROTATION ENERGY", rotation),
-            ("MASS", 5.0),
-            ("X-MOMENTUM", 2.5 * velocity),
-            ("Y-MOMENTUM", 2.5 * velocity),
-            ("Z-MOMENTUM", 2.5 * velocity),
-        ] {
-            frame.insert(name.to_string(), value);
-        }
-        for i in 0..6 {
-            frame.insert(
-                format!("Node selection for time history 1 node 1 ~{}", i + 1),
-                0.0,
-            );
-            frame.insert(
-                format!("Node selection for time history 2 node 2 ~{}", i + 1),
-                if i < 3 { q[i] } else { velocity },
-            );
-            frame.insert(
-                format!("Spring selection for time history 1 ~{}", i + 2),
-                -response.restoring_force[i],
-            );
-            frame.insert(
-                format!("Spring selection for time history 1 ~{}", i + 8),
-                q[i],
-            );
-        }
-        frame.insert(
-            "Spring selection for time history 1 ~1".into(),
-            if response.failed { 0.0 } else { 1.0 },
-        );
-        frame.insert(
-            "Spring selection for time history 1 ~14".into(),
-            response.work,
-        );
-        // Original node separation is (0,1,0); rotations do not change this length.
-        frame.insert(
-            "Spring selection for time history 1 ~15".into(),
-            (q[0].powi(2) + (1.0 + q[1]).powi(2) + q[2].powi(2)).sqrt(),
-        );
-        samples.push(frame);
+        samples.push(Sample {
+            q,
+            restoring_force: response.restoring_force,
+            work: response.work,
+            velocity,
+            failed: response.failed,
+        });
     }
     Run {
         dt,
@@ -142,7 +191,7 @@ impl Run {
         let index = (time / self.dt).floor() as usize;
         let next = (index + 1).min(self.samples.len() - 1);
         let weight = time / self.dt - index as f64;
-        self.samples[index][name] * (1.0 - weight) + self.samples[next][name] * weight
+        self.samples[index].value(name) * (1.0 - weight) + self.samples[next].value(name) * weight
     }
 }
 
@@ -166,14 +215,17 @@ fn compare(golden: &Golden) -> Result<QaResult, String> {
     {
         return Err("incomplete or invalid reference time grid".into());
     }
+    let solve_start = std::time::Instant::now();
     let coarse = solve(DT);
     let fine = solve(DT / 2.0);
+    let solve_ms = solve_start.elapsed().as_millis() as u64;
     let expected: Vec<_> = golden
         .channels
         .keys()
         .filter(|k| k.as_str() != "TIME STEP")
+        .cloned()
         .collect();
-    if expected != fine.samples[0].keys().collect::<Vec<_>>() {
+    if expected != Sample::channel_names() {
         return Err("physical channel set mismatch".into());
     }
     let mut parity: f64 = 0.0;
@@ -211,6 +263,7 @@ fn compare(golden: &Golden) -> Result<QaResult, String> {
     let bracket_error = (golden.time[failure - 1] - fine.failure_time).max(0.0)
         + (fine.failure_time - golden.time[failure]).max(0.0);
     let mut result = QaResult::passed(ID).requested_backend("cpu").actual_backend("cpu")
+        .timing_ms("solve_ms", solve_ms)
         .reference("OpenCourant original RESSORT/couple checked-in full history")
         .reference_checksum(format!("sha256:{:x}", Sha256::digest(GOLDEN.as_bytes())))
         .input_checksum(format!("starter-sha256:{STARTER_SHA};engine-sha256:{ENGINE_SHA}"))

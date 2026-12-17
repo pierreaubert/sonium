@@ -767,84 +767,29 @@ qa-deps *deps:
 [group('qa')]
 qa: qa-full
 
-# OpenCourant-parity QA subset (release): engine-free native/golden legs,
-# sonium-qa lib suites (default + funct-python), and the 15 live-engine legs.
-# Requires a working OpenCourant install: the qa-deps dependency exits with
-# the exact OPENCOURANT_EXE export when it is unset or broken, before any
-# leg runs. Needs TMPDIR on project scratch (defaulted).
+# OpenCourant 1-for-1 accuracy + speed QA (release, parallelized):
+# builds all selected targets once, runs engine-free legs, sonium-qa lib suites
+# (default + funct-python), the 15 C3 live-engine legs, the 37 physics-gate
+# miniqa parity gates (timing OpenCourant 1-for-1 on each original miniqa deck),
+# and the 6 miniqa replay/integrity gates in parallel. Writes compact
+# summary.{md,json} to target/qa-opencourant/ (or pass `--log-dir ../sonium-reference/...`).
 [group('qa')]
-qa-opencourant: (qa-deps "opencourant")
-    #!/usr/bin/env bash
-    set -uo pipefail
-    export TMPDIR="${TMPDIR:-$HOME/src/all_of_sonium/tmp}"
-    mkdir -p "$TMPDIR"
-    qa_log_dir="${SONIUM_QA_LOG_DIR:-$PWD/target/qa-opencourant}"
-    mkdir -p "$qa_log_dir"
-    # qa-deps already verified OPENCOURANT_EXE/RADISS_EXE resolves and runs.
-    oc_exec="${OPENCOURANT_EXE:-${RADISS_EXE:-}}"
-    if [ -n "$oc_exec" ]; then
-        if [ ! -d "$oc_exec" ]; then oc_exec=$(dirname "$oc_exec"); fi
-        oc_root=$(dirname "$oc_exec")
-        if [ -d "$oc_root/hm_cfg_files" ]; then
-            export RAD_CFG_PATH="${RAD_CFG_PATH:-$oc_root/hm_cfg_files}"
-        fi
-        if [ -d "$oc_root/extlib/h3d/lib/linux64" ]; then
-            export RAD_H3D_PATH="${RAD_H3D_PATH:-$oc_root/extlib/h3d/lib/linux64}"
-        fi
-        for oc_lib in "$oc_root/extlib/hm_reader/linux64" "$oc_root/extlib/h3d/lib/linux64"; do
-            if [ -d "$oc_lib" ]; then export LD_LIBRARY_PATH="$oc_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
-        done
-        export OMP_NUM_THREADS="${OMP_NUM_THREADS:-8}"
-        echo "OpenCourant executables: $oc_exec"
-    fi
-    pass=0; fail=0; skip=0; failed_bins=""
-    run_bin() {
-        local bin="$1"
-        local features="${2:-qa-binaries}"
-        local out rc
-        out=$(python3 scripts/qa_targets.py run "$bin" --cargo {{cargo}} --release --features "$features" --quiet 2>&1); rc=$?
-        printf '%s\n' "$out" > "$qa_log_dir/$bin.log"
-        if [ $rc -ne 0 ]; then
-            echo "FAIL  $bin (exit $rc; log: $qa_log_dir/$bin.log)"; echo "$out" | tail -5
-            fail=$((fail+1)); failed_bins="$failed_bins $bin"
-        elif [[ "$out" == *FAILED* ]]; then
-            echo "FAIL  $bin (FAILED marker)"
-            fail=$((fail+1)); failed_bins="$failed_bins $bin"
-        elif [[ "$out" == *SUCCESS* ]]; then
-            echo "PASS  $bin"; pass=$((pass+1))
-        else
-            echo "SKIP  $bin"; echo "$out" | tail -2; skip=$((skip+1))
-        fi
-    }
-    run_suite() {
-        local desc="$1"; shift
-        local out rc
-        out=$("$@" 2>&1); rc=$?
-        printf '%s\n' "$out" > "$qa_log_dir/${desc// /_}.log"
-        if [ $rc -eq 0 ]; then
-            echo "PASS  $desc"; echo "$out" | grep -E 'test result' | tail -1; pass=$((pass+1))
-        else
-            echo "FAIL  $desc (exit $rc; log: $qa_log_dir/${desc// /_}.log)"
-            echo "$out" | grep -E 'test result|FAILED|failures:' | head -5
-            fail=$((fail+1)); failed_bins="$failed_bins $desc"
-        fi
-    }
-    echo "== native/golden legs (engine-free) =="
-    for b in qa-fem-explicit-taylor-plastic qa-fem-shell-explicit qa-fem-foam-native qa-fem-rupture-native qa-fem-sph qa-fem-ale; do
-        run_bin "$b"
-    done
-    echo "== sonium-qa lib =="
-    run_suite "sonium-qa lib" {{cargo}} test -q --release -p sonium-qa --lib
-    echo "== funct-python feature =="
-    run_bin qa-funct-python qa-binaries,funct-python
-    run_suite "sonium-qa lib [funct-python]" {{cargo}} test -q --release -p sonium-qa --features funct-python --lib
-    echo "== live-engine legs =="
-    for b in plasticity-thick-cylinder cantilever hertz-sphere beam-3d-cantilever beam-torsion shell-scordelis-lo shell-clamped-plate taylor-bar rail-crush bending-3pt necking-bar beam-curved-arch beam-warping shell-twisted-beam shell-oht-elastic; do
-        run_bin "qa-fem-opencourant-$b"
-    done
-    echo "----"
-    echo "opencourant subset: $pass passed, $fail failed, $skip skipped"
-    if [ $fail -ne 0 ]; then echo "failed:$failed_bins"; exit 1; fi
+qa-opencourant *args: (qa-deps "opencourant")
+    python3 scripts/qa_opencourant_runner.py --cargo {{cargo}} --suite standard --time-oc {{args}}
+
+# OpenCourant ultra-fine timestep convergence QA (release, parallelized,
+# engine-free against checked-in refined goldens): runs the 11 tier=expensive
+# miniqa convergence gates (multi-million-step full+half refined ladders).
+# Pass `--log-dir ../sonium-reference/qa-opencourant-expensive` to archive outside sonium/.
+[group('qa')]
+qa-opencourant-expensive *args:
+    python3 scripts/qa_opencourant_runner.py --cargo {{cargo}} --suite expensive --log-dir target/qa-opencourant-expensive {{args}}
+
+# OpenCourant miniqa parity + replay subset (release, parallelized, engine-free
+# by default; pass `--time-oc` to add 1-for-1 OpenCourant engine wall times).
+[group('qa')]
+qa-miniqa *args:
+    python3 scripts/qa_opencourant_runner.py --cargo {{cargo}} --suite miniqa --log-dir target/qa-miniqa {{args}}
 
 # Run the canonical Wolfram reproduction of the release QA manifest.
 # Set WOLFRAMSCRIPT when the executable is not on PATH.

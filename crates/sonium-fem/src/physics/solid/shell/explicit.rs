@@ -95,6 +95,30 @@ pub fn lumped_masses(
     elements: &[ShellElement],
     n_dofs: usize,
 ) -> Result<Vec<f64>, ShellExplicitError> {
+    lumped_masses_inner(elements, n_dofs, false)
+}
+
+/// Lumped diagonal masses with explicit-shell rotary-inertia scaling (`h^2/12 + A/4.5`).
+///
+/// Matches standard explicit shell lumping (Radioss `C3INMAS` / Belytschko-Tsay)
+/// so thin-shell rotational eigenfrequencies do not collapse the CFL timestep
+/// below the membrane wave bound. Translational mass is unchanged.
+///
+/// # Errors
+///
+/// Returns [`ShellExplicitError`] under the same conditions as [`lumped_masses`].
+pub fn lumped_masses_explicit_rotary(
+    elements: &[ShellElement],
+    n_dofs: usize,
+) -> Result<Vec<f64>, ShellExplicitError> {
+    lumped_masses_inner(elements, n_dofs, true)
+}
+
+fn lumped_masses_inner(
+    elements: &[ShellElement],
+    n_dofs: usize,
+    explicit_rotary: bool,
+) -> Result<Vec<f64>, ShellExplicitError> {
     if elements.is_empty() {
         return Err(ShellExplicitError::new(
             "explicit shell needs at least one element",
@@ -108,7 +132,15 @@ pub fn lumped_masses(
                 "element has non-positive lumped mass {nodal:.6e}"
             )));
         }
-        let rotary = nodal * element.section.thickness.powi(2) / 12.0;
+        // Standard explicit shell rotary augmentation (Radioss C3INMAS: A/4.5 + h^2/12)
+        // prevents rotational modes from dominating thin-shell CFL while preserving mass.
+        let rotary_factor = element.section.thickness.powi(2) / 12.0
+            + if explicit_rotary {
+                element.area / 4.5
+            } else {
+                0.0
+            };
+        let rotary = nodal * rotary_factor;
         for node in element.nodes {
             if node * 6 + 5 >= n_dofs {
                 return Err(ShellExplicitError::new(format!(
@@ -210,6 +242,31 @@ impl ShellExplicitModel {
     /// degenerate element length or wave speed.
     pub fn elastic(elements: Vec<ShellElement>, n_dofs: usize) -> Result<Self, ShellExplicitError> {
         let masses = lumped_masses(&elements, n_dofs)?;
+        let wave_dt = wave_step(&elements)?;
+        let dofs = elements.iter().map(ShellElement::global_dofs).collect();
+        let stiffness = elements
+            .iter()
+            .map(ShellElement::stiffness_global)
+            .collect();
+        Ok(Self {
+            force: ForceKernel::Elastic { stiffness, dofs },
+            masses,
+            constrained: vec![false; n_dofs],
+            n_dofs,
+            wave_dt,
+        })
+    }
+
+    /// Builds an elastic model with explicit-shell rotary-inertia scaling (`h^2/12 + A/4.5`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShellExplicitError`] under the same conditions as [`elastic`](Self::elastic).
+    pub fn elastic_with_explicit_rotary(
+        elements: Vec<ShellElement>,
+        n_dofs: usize,
+    ) -> Result<Self, ShellExplicitError> {
+        let masses = lumped_masses_explicit_rotary(&elements, n_dofs)?;
         let wave_dt = wave_step(&elements)?;
         let dofs = elements.iter().map(ShellElement::global_dofs).collect();
         let stiffness = elements

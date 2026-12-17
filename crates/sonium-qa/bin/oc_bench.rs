@@ -2601,7 +2601,9 @@ fn eval_law1_internal_finite(
 ///
 /// Shared by the internal closure (which also stashes the cache)
 /// and the external closure's cache-miss path, so both spellings
-/// stay bit-identical by construction.
+/// stay bit-identical by construction. When `conn.len() >= 256` and
+/// Rayon has multiple threads, element matrix-vector products run in
+/// parallel into `elem_forces` before deterministic ordered scatter.
 fn eval_law1_internal(
     conn: &[[usize; 8]],
     elem_stiffness: &[[f64; 576]],
@@ -2609,6 +2611,7 @@ fn eval_law1_internal(
     pinned: &[[bool; 3]],
     positions: &[f64],
     displacement: &mut [f64],
+    elem_forces: &mut [[f64; 24]],
     forces: &mut [f64],
 ) {
     for (slot, (pos, pos0)) in displacement
@@ -2618,22 +2621,50 @@ fn eval_law1_internal(
         *slot = pos - pos0;
     }
     forces.fill(0.0);
-    for (elem, conn_elem) in conn.iter().enumerate() {
-        let stiff = &elem_stiffness[elem];
-        let mut ue = [0.0; 24];
-        for (slot, node) in conn_elem.iter().enumerate() {
-            ue[3 * slot] = displacement[3 * node];
-            ue[3 * slot + 1] = displacement[3 * node + 1];
-            ue[3 * slot + 2] = displacement[3 * node + 2];
+    if conn.len() >= 256 && rayon::current_num_threads() > 1 && elem_forces.len() == conn.len() {
+        let disp: &[f64] = displacement;
+        elem_forces
+            .par_iter_mut()
+            .zip(conn.par_iter().zip(elem_stiffness.par_iter()))
+            .for_each(|(fe, (conn_elem, stiff))| {
+                let mut ue = [0.0; 24];
+                for (slot, node) in conn_elem.iter().enumerate() {
+                    ue[3 * slot] = disp[3 * node];
+                    ue[3 * slot + 1] = disp[3 * node + 1];
+                    ue[3 * slot + 2] = disp[3 * node + 2];
+                }
+                for slot in 0..8 {
+                    let row = &stiff[3 * slot * 24..(3 * slot + 3) * 24];
+                    fe[3 * slot] = row[0..24].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
+                    fe[3 * slot + 1] = row[24..48].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
+                    fe[3 * slot + 2] = row[48..72].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
+                }
+            });
+        for (conn_elem, fe) in conn.iter().zip(elem_forces.iter()) {
+            for (slot, node) in conn_elem.iter().enumerate() {
+                forces[3 * node] -= fe[3 * slot];
+                forces[3 * node + 1] -= fe[3 * slot + 1];
+                forces[3 * node + 2] -= fe[3 * slot + 2];
+            }
         }
-        for (slot, node) in conn_elem.iter().enumerate() {
-            let row = &stiff[3 * slot * 24..(3 * slot + 3) * 24];
-            let fx: f64 = row[0..24].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
-            let fy: f64 = row[24..48].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
-            let fz: f64 = row[48..72].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
-            forces[3 * node] -= fx;
-            forces[3 * node + 1] -= fy;
-            forces[3 * node + 2] -= fz;
+    } else {
+        for (elem, conn_elem) in conn.iter().enumerate() {
+            let stiff = &elem_stiffness[elem];
+            let mut ue = [0.0; 24];
+            for (slot, node) in conn_elem.iter().enumerate() {
+                ue[3 * slot] = displacement[3 * node];
+                ue[3 * slot + 1] = displacement[3 * node + 1];
+                ue[3 * slot + 2] = displacement[3 * node + 2];
+            }
+            for (slot, node) in conn_elem.iter().enumerate() {
+                let row = &stiff[3 * slot * 24..(3 * slot + 3) * 24];
+                let fx: f64 = row[0..24].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
+                let fy: f64 = row[24..48].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
+                let fz: f64 = row[48..72].iter().zip(ue.iter()).map(|(k, v)| k * v).sum();
+                forces[3 * node] -= fx;
+                forces[3 * node + 1] -= fy;
+                forces[3 * node + 2] -= fz;
+            }
         }
     }
     // Ideal pins: zero force rows freeze pinned dofs exactly at
@@ -2772,11 +2803,25 @@ fn sonium_repeat_observed(
     // the per-step allocation drops to the returned force vector alone (the
     // driver takes ownership of it, hence it cannot be recycled here).
     let displacement_buf = RefCell::new(vec![0.0; 3 * num_nodes]);
+    let elem_forces_buf = RefCell::new(if linear_bulk {
+        vec![[0.0_f64; 24]; num_elems]
+    } else {
+        Vec::new()
+    });
+    let has_walls = !model.walls.is_empty();
     // Multiplier contact state shared by the external closure (which
     // computes the exact constraint force) and the loop (which
     // predicts engagement and adopts velocities).
-    let contact_cache = RefCell::new(InternalForceCache::new(3 * num_nodes));
-    let contact_recompute = RefCell::new(vec![0.0; 3 * num_nodes]);
+    let contact_cache = RefCell::new(InternalForceCache::new(if has_walls {
+        3 * num_nodes
+    } else {
+        0
+    }));
+    let contact_recompute = RefCell::new(if has_walls {
+        vec![0.0; 3 * num_nodes]
+    } else {
+        Vec::new()
+    });
     let engaged: RefCell<Vec<Vec<bool>>> = RefCell::new(
         model
             .walls
@@ -2786,12 +2831,17 @@ fn sonium_repeat_observed(
     );
     let transitions: RefCell<Vec<(usize, usize)>> = RefCell::new(Vec::new());
     let wall_force: RefCell<Vec<[f64; 3]>> = RefCell::new(vec![[0.0; 3]; model.walls.len()]);
-    let running_buf = RefCell::new(vec![0.0; 3 * num_nodes]);
+    let running_buf = RefCell::new(if has_walls {
+        vec![0.0; 3 * num_nodes]
+    } else {
+        Vec::new()
+    });
     let internal_force = |positions: &[f64], velocities: &[f64], time: f64| {
         let mut forces = vec![0.0; positions.len()];
         {
             let mut displacement = displacement_buf.borrow_mut();
             if linear_bulk {
+                let mut elem_forces = elem_forces_buf.borrow_mut();
                 eval_law1_internal(
                     &mesh.conn,
                     &elem_stiffness,
@@ -2799,6 +2849,7 @@ fn sonium_repeat_observed(
                     &model.pinned,
                     positions,
                     &mut displacement,
+                    &mut elem_forces,
                     &mut forces,
                 );
             } else {
@@ -2813,9 +2864,11 @@ fn sonium_repeat_observed(
                 );
             }
         }
-        contact_cache
-            .borrow_mut()
-            .store(positions, velocities, time, &forces);
+        if has_walls {
+            contact_cache
+                .borrow_mut()
+                .store(positions, velocities, time, &forces);
+        }
         forces
     };
     // Deck walls move at constant velocity (no acceleration card).
@@ -2832,6 +2885,9 @@ fn sonium_repeat_observed(
                 forces[3 * node + cload.axis] += cload.scale * shape;
             }
         }
+        if !has_walls {
+            return forces;
+        }
         // Bulk forces for the multiplier: cached from the internal
         // closure's identical evaluation, recomputed on any miss.
         let cached = contact_cache.borrow().matches(positions, velocities, time);
@@ -2839,6 +2895,7 @@ fn sonium_repeat_observed(
             let mut displacement = displacement_buf.borrow_mut();
             let mut recomputed = contact_recompute.borrow_mut();
             if linear_bulk {
+                let mut elem_forces = elem_forces_buf.borrow_mut();
                 eval_law1_internal(
                     &mesh.conn,
                     &elem_stiffness,
@@ -2846,6 +2903,7 @@ fn sonium_repeat_observed(
                     &model.pinned,
                     positions,
                     &mut displacement,
+                    &mut elem_forces,
                     &mut recomputed,
                 );
             } else {

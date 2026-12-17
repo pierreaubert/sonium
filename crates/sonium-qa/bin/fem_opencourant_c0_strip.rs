@@ -110,10 +110,19 @@ fn run() -> Result<QaResult, String> {
     {
         return Err("reference channel coverage changed".into());
     }
-    let coarse = native::solve(DT)?;
-    let fine = native::solve(DT / 2.0)?;
+    let solve_start = std::time::Instant::now();
+    let (coarse, fine) = std::thread::scope(|s| {
+        let h_coarse = s.spawn(|| native::solve(DT));
+        let fine = native::solve(DT / 2.0);
+        let coarse = h_coarse
+            .join()
+            .map_err(|_| "coarse CT3A thread panicked".to_string())?;
+        Ok::<_, String>((coarse?, fine?))
+    })?;
+    let solve_ms = solve_start.elapsed().as_millis() as u64;
     let initial = fine[0].kinetic + fine[0].rotation;
     let mut result = QaResult::passed(ID).requested_backend("cpu").actual_backend("cpu")
+        .timing_ms("solve_ms", solve_ms)
         .reference("Original CT3A physics at two timestep-only external refinements, all physical histories")
         .reference_checksum(format!("refined:{};half:{}",references[0].2,references[1].2))
         .input_checksum(format!("starter:{STARTER_SHA};original-engine:{ENGINE_SHA}"))

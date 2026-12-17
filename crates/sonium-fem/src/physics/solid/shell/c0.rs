@@ -132,10 +132,18 @@ impl C0Triangle {
     /// the existing explicit shell contract. No drilling stabilization is added.
     /// State changes are committed only when the complete element step succeeds.
     ///
+    /// Advances through-thickness shell layers using a caller-owned state scratch buffer.
+    ///
+    /// Reuses `scratch` across elements and steps to avoid per-call heap allocations
+    /// while preserving atomic rollback on any validation or material error.
+    ///
     /// # Errors
     /// Returns an error for invalid timestep, velocities, layers, shell flags,
     /// material updates, shear resultants, or nonpositive updated thickness.
-    pub fn advance_layers<M: StressUpdateModel<StrainIncrement = [f64; 6]>, H: ThickShellHook>(
+    pub fn advance_layers_with_scratch<
+        M: StressUpdateModel<StrainIncrement = [f64; 6]>,
+        H: ThickShellHook,
+    >(
         &self,
         layers: &mut LayerStates<M::State>,
         material: &M,
@@ -143,6 +151,7 @@ impl C0Triangle {
         flags: &DefShell,
         velocity: &[f64; 18],
         dt: f64,
+        scratch: &mut Vec<M::State>,
     ) -> Result<T3ForceOut, CrashError> {
         flags.validate()?;
         if !flags.tri.is_centroid() {
@@ -179,17 +188,19 @@ impl C0Triangle {
         let increments = self.strains(velocity).map(|v| v * dt);
         let membrane = [increments[0], increments[1], increments[2]];
         let curvature = [increments[3], increments[4], increments[5]];
-        let mut next = layers.clone();
+        let thickness_scale = layers.thickness_scale;
+        let thickness_scale_sq = thickness_scale * thickness_scale;
+        scratch.clone_from(&layers.states);
         let mut resultants = ShellResultants::default();
         let mut thickness_strain = 0.0;
         let mut plastic_work_rate = 0.0;
-        for (state, point) in next.states.iter_mut().zip(&next.points) {
+        for (state, point) in scratch.iter_mut().zip(&layers.points) {
             let (update, dezz) = plane_stress_step(
                 material,
                 state,
                 &membrane,
                 &curvature,
-                point.z * next.thickness_scale,
+                point.z * thickness_scale,
                 dt,
                 flags.plasticity,
             )?;
@@ -202,25 +213,25 @@ impl C0Triangle {
             }
             material.commit(state, &update);
             for (axis, index) in [0, 1, 3].into_iter().enumerate() {
-                resultants.membrane[axis] +=
-                    point.weight * next.thickness_scale * update.stress[index];
+                resultants.membrane[axis] += point.weight * thickness_scale * update.stress[index];
                 resultants.bending[axis] +=
-                    point.moment_weight * next.thickness_scale.powi(2) * update.stress[index];
+                    point.moment_weight * thickness_scale_sq * update.stress[index];
             }
             let [sx, sy, _, sxy, _, _] = update.stress;
             let equivalent = (sx * sx + sy * sy - sx * sy + 3.0 * sxy * sxy).sqrt();
             plastic_work_rate += point.weight
-                * next.thickness_scale
+                * thickness_scale
                 * equivalent
                 * update.delta_equiv_plastic_strain
                 / dt;
             thickness_strain += dezz;
         }
-        for axis in 0..2 {
-            next.transverse_shear[axis] += increments[6 + axis];
-        }
-        let thickness = next.points.iter().map(|p| p.weight).sum::<f64>() * next.thickness_scale;
-        resultants.shear = shear.shear_forces(&next.transverse_shear, thickness);
+        let next_shear = [
+            layers.transverse_shear[0] + increments[6],
+            layers.transverse_shear[1] + increments[7],
+        ];
+        let thickness = layers.points.iter().map(|p| p.weight).sum::<f64>() * thickness_scale;
+        resultants.shear = shear.shear_forces(&next_shear, thickness);
         let generalized = [
             resultants.membrane[0],
             resultants.membrane[1],
@@ -232,22 +243,42 @@ impl C0Triangle {
             resultants.shear[1],
         ];
         let forces = self.forces(&generalized);
-        if flags.thickness == ShellThicknessFlag::Update {
-            next.thickness_scale *= 1.0 + thickness_strain / next.points.len() as f64;
-        }
+        let next_thickness_scale = if flags.thickness == ShellThicknessFlag::Update {
+            thickness_scale * (1.0 + thickness_strain / layers.points.len() as f64)
+        } else {
+            thickness_scale
+        };
         if !forces.iter().all(|x| x.is_finite())
             || !plastic_work_rate.is_finite()
-            || !next.thickness_scale.is_finite()
-            || next.thickness_scale <= 0.0
+            || !next_thickness_scale.is_finite()
+            || next_thickness_scale <= 0.0
         {
             return Err(CrashError::new("invalid C0 response or updated thickness"));
         }
-        *layers = next;
+        std::mem::swap(&mut layers.states, scratch);
+        layers.transverse_shear = next_shear;
+        layers.thickness_scale = next_thickness_scale;
         Ok(T3ForceOut {
             forces,
             resultants,
             plastic_work_rate: self.area * plastic_work_rate,
         })
+    }
+
+    /// # Errors
+    /// Returns an error for invalid timestep, velocities, layers, shell flags,
+    /// material updates, shear resultants, or nonpositive updated thickness.
+    pub fn advance_layers<M: StressUpdateModel<StrainIncrement = [f64; 6]>, H: ThickShellHook>(
+        &self,
+        layers: &mut LayerStates<M::State>,
+        material: &M,
+        shear: &H,
+        flags: &DefShell,
+        velocity: &[f64; 18],
+        dt: f64,
+    ) -> Result<T3ForceOut, CrashError> {
+        let mut scratch = Vec::with_capacity(layers.states.len());
+        self.advance_layers_with_scratch(layers, material, shear, flags, velocity, dt, &mut scratch)
     }
 }
 

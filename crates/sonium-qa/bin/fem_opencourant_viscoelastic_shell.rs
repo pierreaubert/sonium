@@ -103,9 +103,17 @@ fn validate(g: &Golden, engine: &str) -> Result<(), String> {
 fn run() -> Result<QaResult, String> {
     validate_refinement(REFINED_ENGINE, ".000670")?;
     validate_refinement(HALF_ENGINE, ".000335")?;
-    let first = load(REFINED, REFINED_SHA)?;
-    let half = load(HALF, HALF_SHA)?;
-    run_references(&first, &half)
+    let load_start = std::time::Instant::now();
+    let (first, half) = std::thread::scope(|s| {
+        let h_first = s.spawn(|| load(REFINED, REFINED_SHA));
+        let half = load(HALF, HALF_SHA);
+        let first = h_first
+            .join()
+            .map_err(|_| "refined load thread panicked".to_string())?;
+        Ok::<_, String>((first?, half?))
+    })?;
+    let load_ms = load_start.elapsed().as_millis() as u64;
+    Ok(run_references(&first, &half)?.timing_ms("load_ms", load_ms))
 }
 fn run_references(original: &Golden, half: &Golden) -> Result<QaResult, String> {
     validate(original, &sha(REFINED_ENGINE))?;
@@ -113,10 +121,22 @@ fn run_references(original: &Golden, half: &Golden) -> Result<QaResult, String> 
     if original.channels.keys().ne(half.channels.keys()) {
         return Err("reference coverage changed".into());
     }
-    let coarse = Observation::solve(DT, EPSILON)?;
-    let fine = Observation::solve(DT / 2.0, EPSILON)?;
-    let smaller_probe = Observation::solve(DT / 2.0, EPSILON / 2.0)?;
+    let solve_start = std::time::Instant::now();
+    let (coarse, fine, smaller_probe) = std::thread::scope(|s| {
+        let h_coarse = s.spawn(|| Observation::solve(DT, EPSILON));
+        let h_fine = s.spawn(|| Observation::solve(DT / 2.0, EPSILON));
+        let smaller = Observation::solve(DT / 2.0, EPSILON / 2.0);
+        let coarse = h_coarse
+            .join()
+            .map_err(|_| "coarse solve thread panicked".to_string())?;
+        let fine = h_fine
+            .join()
+            .map_err(|_| "fine solve thread panicked".to_string())?;
+        Ok::<_, String>((coarse?, fine?, smaller?))
+    })?;
+    let solve_ms = solve_start.elapsed().as_millis() as u64;
     let mut result=QaResult::passed(ID).requested_backend("cpu").actual_backend("cpu")
+        .timing_ms("solve_ms", solve_ms)
         .reference("Original OpenCourant LAW35 physics at two independently refined external timesteps; complete histories preserved losslessly")
         .reference_checksum(format!("refined-sha256:{};half-sha256:{}",REFINED_SHA,HALF_SHA))
         .input_checksum(format!("starter-sha256:{STARTER_SHA};original-engine-sha256:{ENGINE_SHA};refined-engine-sha256:{};half-engine-sha256:{}",sha(REFINED_ENGINE),sha(HALF_ENGINE)))
