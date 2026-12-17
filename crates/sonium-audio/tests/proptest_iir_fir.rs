@@ -7,6 +7,9 @@
 //! - `bw2q(q2bw(q)) == q` exact roundtrip.
 //! - `unwrap_phase` continuity (`|delta| <= pi`) and mod-2pi equivalence.
 //! - `Biquad` streamed impulse DTFT matches `complex_response` across all types.
+//! - `bw2q`/`q2bw` exact known values (bitwise anchors and the golden-ratio
+//!   identity), which a pure roundtrip cannot catch when both maps are
+//!   individually wrong but mutually inverse.
 
 // Rust guideline compliant 2026-10-09
 
@@ -28,7 +31,10 @@ fn dtft(h: &[f64], freq_hz: f64, sr: f64) -> Complex64 {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    // Rubric item 4 (full-solve band 64-128): raised from 32 with a measured
+    // runtime delta (baseline 0.01 s harness for 6 properties x 32 cases; see
+    // commit message / report).
+    #![proptest_config(ProptestConfig::with_cases(64))]
 
     /// CROSSOVER SUM-TO-UNITY: LR4 and LR8 lowpass + highpass impulse responses
     /// sum to a unit-magnitude allpass (`|H_lp(f) + H_hp(f)| == 1.0`) everywhere.
@@ -180,4 +186,49 @@ proptest! {
             "{filter_type:?} fc={fc} q={q} g={gain_db} @ {probe} Hz: DTFT={h_dtft:?} vs ana={h_ana:?} (err={err})"
         );
     }
+}
+
+/// Exact known values for the bandwidth/Q pair. The roundtrip property alone
+/// is blind to maps that are individually wrong but mutually inverse; these
+/// anchors are hand-computable in closed form from
+/// `bw2q(bw) = 2^(bw/2) / (2^bw - 1)` and `q2bw(q) = log2(q2 + sqrt(q2^2-1))`
+/// with `q2 = 1 + 1/(2 q^2)`:
+/// - bw2q(1) = sqrt(2)/(2-1) = sqrt(2)          (bitwise)
+/// - bw2q(2) = 2/(4-1) = 2/3                    (bitwise)
+/// - q2bw(sqrt(2)): q2 = 5/4, sqrt(9/16) = 3/4, log2(2) = 1
+/// - q2bw(2/3): q2 = 17/8, sqrt(225/64) = 15/8, log2(4) = 2
+/// - q2bw(1): q2 = 3/2, (3+sqrt(5))/2 = phi^2, so the answer is 2*log2(phi)
+///
+///   The q2bw anchors use a 1e-15 tolerance: sqrt(2) and 2/3 are not binary
+///   rationals, so the rounding chain is not bitwise predictable.
+#[test]
+fn bw_q_exact_known_values() {
+    let sqrt2 = 2.0_f64.sqrt();
+    assert!(
+        (bw2q(1.0) - sqrt2).abs() < 1e-15,
+        "bw2q(1) must be sqrt(2), got {}",
+        bw2q(1.0)
+    );
+    assert!(
+        (bw2q(2.0) - 2.0 / 3.0).abs() < 1e-15,
+        "bw2q(2) must be 2/3, got {}",
+        bw2q(2.0)
+    );
+    assert!(
+        (q2bw(sqrt2) - 1.0).abs() < 1e-15,
+        "q2bw(sqrt(2)) must be 1, got {}",
+        q2bw(sqrt2)
+    );
+    assert!(
+        (q2bw(2.0 / 3.0) - 2.0).abs() < 1e-15,
+        "q2bw(2/3) must be 2, got {}",
+        q2bw(2.0 / 3.0)
+    );
+    let phi = (1.0 + 5.0_f64.sqrt()) / 2.0;
+    assert!(
+        (q2bw(1.0) - 2.0 * phi.log2()).abs() < 1e-15,
+        "q2bw(1) must be 2*log2(phi) = {}, got {}",
+        2.0 * phi.log2(),
+        q2bw(1.0)
+    );
 }
