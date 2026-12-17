@@ -1,11 +1,18 @@
 //! Metamorphic and property-based tests for `sonium-materials`.
+//!
+//! Domain-policy oracles pin the tabulated-curve contract: out-of-domain
+//! queries return the typed `MaterialError::OutOfDomain` (the 2026-12-04
+//! review's silent-clamp bug returned the 300 K value at 800 K), and
+//! in-domain values match hand-computed knots bitwise and policy
+//! midpoints to 1e-12.
 
 // Rust guideline compliant 2026-10-09
 
+use num_complex::Complex64;
 use proptest::prelude::*;
 use sonium_materials::{
-    BhCurveData, BhPoint, ComplexModulusCurve, ComplexModulusPoint, Elastic, Electric, Quantity,
-    TemperatureInterpolation, Thermal, seed_pack,
+    BhCurveData, BhPoint, ComplexModulusCurve, ComplexModulusPoint, Elastic, Electric,
+    MaterialError, Quantity, TemperatureInterpolation, Thermal, seed_pack,
 };
 
 proptest! {
@@ -138,6 +145,169 @@ proptest! {
         // Non-decreasing in frequency since s2 >= s1 and l2 >= l1 on both slices.
         prop_assert!(zb.re + 1e-9 * zb.re.abs().max(1.0) >= za.re);
         prop_assert!(zb.im + 1e-9 * zb.im.abs().max(1.0) >= za.im);
+    }
+
+    /// Domain policy and exact values for tabulated complex-modulus curves.
+    ///
+    /// The 2026-12-04 review (priority 2) observed a curve tabulated at
+    /// 280/300 K silently returning the 300 K value at 800 K; the fix is an
+    /// explicit reject-extrapolation policy, pinned here for random curve
+    /// shapes (the fixed `temperature_domain.rs` fixture covers one curve):
+    /// out-of-domain temperature/frequency queries must return the typed
+    /// `MaterialError::OutOfDomain` from both evaluators. In-domain, values
+    /// are hand-computable: exact knots come back bitwise; Linear at the
+    /// temperature midpoint averages the two slice values (weight 0.5 up to
+    /// rounding); Nearest at quarter points returns the nearer slice value
+    /// bitwise (ties select the lower slice — covered by the fixed fixture).
+    #[test]
+    fn complex_modulus_domain_policy_and_exact_values(
+        t1 in 100.0_f64..500.0,
+        dt in 1.0_f64..300.0,
+        f1 in 1.0_f64..100.0,
+        ratio in 2.0_f64..100.0,
+        s11 in 1e3_f64..1e7,
+        l11 in 0.0_f64..1e5,
+        s21 in 1e3_f64..1e7,
+        l21 in 0.0_f64..1e5,
+        scale in 0.5_f64..2.0,
+        policy_idx in 0_u8..2,
+    ) {
+        let t2 = t1 + dt;
+        let f2 = f1 * ratio;
+        let policy = if policy_idx == 0 {
+            TemperatureInterpolation::Nearest
+        } else {
+            TemperatureInterpolation::Linear
+        };
+        let curve = ComplexModulusCurve {
+            temperature_interpolation: policy,
+            points: vec![
+                ComplexModulusPoint {
+                    frequency_hz: f1,
+                    temperature_k: t1,
+                    storage_pa: s11,
+                    loss_pa: l11,
+                },
+                ComplexModulusPoint {
+                    frequency_hz: f2,
+                    temperature_k: t1,
+                    storage_pa: s11 * scale,
+                    loss_pa: l11 * scale,
+                },
+                ComplexModulusPoint {
+                    frequency_hz: f1,
+                    temperature_k: t2,
+                    storage_pa: s21,
+                    loss_pa: l21,
+                },
+                ComplexModulusPoint {
+                    frequency_hz: f2,
+                    temperature_k: t2,
+                    storage_pa: s21 * scale,
+                    loss_pa: l21 * scale,
+                },
+            ],
+        };
+        prop_assert!(curve.validate("prop-domain").is_ok());
+        let prepared = curve.prepare("prop-domain").expect("prepare");
+
+        let knot_t1_f1 = Complex64::new(s11, l11);
+        let knot_t2_f1 = Complex64::new(s21, l21);
+
+        // Exact knots: bitwise identity for both evaluators.
+        let direct = curve
+            .interpolate("prop-domain", f1, t1)
+            .expect("knot t1 direct");
+        let fast = prepared.interpolate(f1, t1).expect("knot t1 fast");
+        prop_assert_eq!(direct, knot_t1_f1, "knot (f1, t1) direct");
+        prop_assert_eq!(fast, knot_t1_f1, "knot (f1, t1) prepared");
+        let direct = curve
+            .interpolate("prop-domain", f1, t2)
+            .expect("knot t2 direct");
+        let fast = prepared.interpolate(f1, t2).expect("knot t2 fast");
+        prop_assert_eq!(direct, knot_t2_f1, "knot (f1, t2) direct");
+        prop_assert_eq!(fast, knot_t2_f1, "knot (f1, t2) prepared");
+
+        // Policy known values at the tabulated frequency f1.
+        if policy == TemperatureInterpolation::Nearest {
+            // Quarter points: 0.25·d and 0.75·d are exact scalings, so the
+            // nearer-slice comparison is unambiguous and the result bitwise.
+            let d = t2 - t1;
+            let t_lo = t1 + 0.25 * d;
+            let t_hi = t1 + 0.75 * d;
+            let direct = curve
+                .interpolate("prop-domain", f1, t_lo)
+                .expect("nearest lo direct");
+            let fast = prepared.interpolate(f1, t_lo).expect("nearest lo fast");
+            prop_assert_eq!(direct, knot_t1_f1, "nearest below midpoint direct");
+            prop_assert_eq!(fast, knot_t1_f1, "nearest below midpoint prepared");
+            let direct = curve
+                .interpolate("prop-domain", f1, t_hi)
+                .expect("nearest hi direct");
+            let fast = prepared.interpolate(f1, t_hi).expect("nearest hi fast");
+            prop_assert_eq!(direct, knot_t2_f1, "nearest above midpoint direct");
+            prop_assert_eq!(fast, knot_t2_f1, "nearest above midpoint prepared");
+        } else {
+            // Linear at the temperature midpoint: weight 0.5 up to rounding,
+            // so the value is the average of the two slice values.
+            let t_mid = (t1 + t2) / 2.0;
+            let expected = (knot_t1_f1 + knot_t2_f1) / 2.0;
+            let direct = curve
+                .interpolate("prop-domain", f1, t_mid)
+                .expect("mid direct");
+            let fast = prepared.interpolate(f1, t_mid).expect("mid fast");
+            prop_assert!(
+                (direct - expected).norm() <= 1e-12 * expected.norm(),
+                "linear midpoint direct {direct} vs {expected}"
+            );
+            prop_assert!(
+                (fast - expected).norm() <= 1e-12 * expected.norm(),
+                "linear midpoint prepared {fast} vs {expected}"
+            );
+        }
+
+        // Explicit domain policy: typed OutOfDomain outside the tabulated
+        // domain, for temperature and frequency, from both evaluators.
+        for t in [
+            t1 - 1.0,
+            t2 + 1.0,
+            0.0,
+            -1.0,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        ] {
+            let d = curve.interpolate("prop-domain", f1, t);
+            let p = prepared.interpolate(f1, t);
+            prop_assert!(
+                matches!(d, Err(MaterialError::OutOfDomain { .. })),
+                "temperature {t} outside [{t1}, {t2}] K: {d:?}"
+            );
+            prop_assert!(
+                matches!(p, Err(MaterialError::OutOfDomain { .. })),
+                "temperature {t} outside [{t1}, {t2}] K (prepared): {p:?}"
+            );
+        }
+        for f in [
+            0.0,
+            -1.0,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f1 / 2.0,
+            f2 * 2.0,
+        ] {
+            let d = curve.interpolate("prop-domain", f, t1);
+            let p = prepared.interpolate(f, t1);
+            prop_assert!(
+                matches!(d, Err(MaterialError::OutOfDomain { .. })),
+                "frequency {f} outside [{f1}, {f2}] Hz: {d:?}"
+            );
+            prop_assert!(
+                matches!(p, Err(MaterialError::OutOfDomain { .. })),
+                "frequency {f} outside [{f1}, {f2}] Hz (prepared): {p:?}"
+            );
+        }
     }
 
     /// BhCurveData is symmetric in |B|, strictly monotone increasing for B >= 0,
