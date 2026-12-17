@@ -280,7 +280,7 @@ impl Bsr6 {
                 .for_each(eval_row);
         } else {
             out[..self.n_nodes * 6]
-                .chunks_exact_mut(6)
+                .chunks_mut(6)
                 .enumerate()
                 .for_each(eval_row);
         }

@@ -2561,13 +2561,11 @@ fn on_surface_total_pressure(
     let incident = incident_field.evaluate_pressure(&[*point], physics)[0];
     let mut total = Complex64::new(0.0, 0.0);
     let mut containing = 0_usize;
-    let mut boundary_index = 0_usize;
-    for element in elements
+    for (current_boundary_index, element) in elements
         .iter()
         .filter(|element| !element.property.is_evaluation())
+        .enumerate()
     {
-        let current_boundary_index = boundary_index;
-        boundary_index += 1;
         let Some(reference) = element_reference_coordinates(point, element, nodes) else {
             continue;
         };

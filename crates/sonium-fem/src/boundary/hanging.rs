@@ -1040,7 +1040,7 @@ fn solve_dense_system(mut matrix: Vec<Vec<f64>>, mut rhs: Vec<f64>) -> Option<Ve
             if factor == 0.0 {
                 continue;
             }
-            #[expect(
+            #[allow(
                 clippy::needless_range_loop,
                 reason = "simultaneous read of the pivot row and in-place update of another row; the borrow checker cannot express disjoint row borrows, and snapshotting would heap-clone per elimination step"
             )]

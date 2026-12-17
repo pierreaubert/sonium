@@ -2294,7 +2294,7 @@ pub fn dense_componentwise_backward_error<T: ComplexField>(
         let mut denominator = rhs.norm();
         for (&a, &value) in matrix.row(row).iter().zip(x) {
             ax += a * value;
-            denominator = denominator + a.norm() * value.norm();
+            denominator += a.norm() * value.norm();
         }
         let residual = (rhs - ax).norm();
         if !residual.is_finite() || !denominator.is_finite() {
@@ -2345,7 +2345,7 @@ pub fn sparse_componentwise_backward_error<T: ComplexField>(
             let a = matrix.values[index];
             let value = x[matrix.col_indices[index]];
             ax += a * value;
-            denominator = denominator + a.norm() * value.norm();
+            denominator += a.norm() * value.norm();
         }
         let residual = (rhs - ax).norm();
         if !residual.is_finite() || !denominator.is_finite() {

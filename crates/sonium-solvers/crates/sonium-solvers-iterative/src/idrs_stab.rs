@@ -704,7 +704,7 @@ where
                 // section 5.4).
                 let wj_norm_before = vector_norm(&wq[j]);
                 op_counts.norm_count += 1;
-                #[expect(
+                #[allow(
                     clippy::needless_range_loop,
                     reason = "k addresses one column across the independently stored v[i] blocks while wq updates in place (order-critical MGS); no single-vec iterator preserves both"
                 )]

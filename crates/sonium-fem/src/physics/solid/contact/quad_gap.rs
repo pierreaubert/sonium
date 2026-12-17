@@ -283,6 +283,7 @@ fn fan_triangle(
 
 // Minimize squared distance on the triangle: interior projection plus its
 // three closed edges. This also covers vertices without special-case regions.
+#[allow(dead_code)]
 fn closest_triangle(
     p: [f64; 3],
     a: [f64; 3],

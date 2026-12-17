@@ -210,7 +210,7 @@ struct PreparedExteriorBasis {
     provenance_note: String,
 }
 
-#[expect(
+#[allow(
     clippy::too_many_arguments,
     reason = "Collects all geometric and BEM configuration fields from PassiveRadiation study"
 )]
@@ -634,7 +634,7 @@ fn run_passive_rlc_search(
     })
 }
 
-#[expect(
+#[allow(
     clippy::too_many_arguments,
     reason = "Builds complete Spinorama, impedance, group-delay, and peak-excursion snapshot"
 )]

@@ -6586,7 +6586,7 @@ fn transient_history_jacobians(
         let mut column_indices = Vec::new();
         let mut values = Vec::new();
         row_ptrs.push(0);
-        #[expect(
+        #[allow(
             clippy::needless_range_loop,
             reason = "loop drives row pointers for velocity+pressure rows while the boundary mask covers velocity rows only; the range guard preserves the row count"
         )]

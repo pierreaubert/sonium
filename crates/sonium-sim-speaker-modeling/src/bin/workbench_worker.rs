@@ -332,15 +332,15 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                     && matches!(s.inputs, Some(StudyInputs::StudioWholeSpeaker { .. }))
             });
             let diy_modeling = canonical.studies.iter().find_map(|s| {
-                if s.study.id == study && s.study.enabled {
-                    match &s.inputs {
-                        Some(
-                            inputs @ (StudyInputs::PortFlareOptimisation { .. }
-                            | StudyInputs::LargeSignalSystem { .. }
-                            | StudyInputs::Breakup { .. }),
-                        ) => return Some(inputs.clone()),
-                        _ => {}
-                    }
+                if s.study.id == study
+                    && s.study.enabled
+                    && let Some(
+                        inputs @ (StudyInputs::PortFlareOptimisation { .. }
+                        | StudyInputs::LargeSignalSystem { .. }
+                        | StudyInputs::Breakup { .. }),
+                    ) = &s.inputs
+                {
+                    return Some(inputs.clone());
                 }
                 None
             });

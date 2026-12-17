@@ -1182,7 +1182,7 @@ fn jacobi_eigen(a: &mut [f64], n: usize) -> Vec<(f64, Vec<f64>)> {
                 // Accumulate the rotation into the eigenvector columns.
                 // The index addresses two rows mutably at once; the borrow
                 // checker cannot express that disjointness via iterators.
-                #[expect(
+                #[allow(
                     clippy::needless_range_loop,
                     reason = "simultaneous in-place update of vecs[p] and vecs[q]; disjoint mutable row borrows are inexpressible here"
                 )]

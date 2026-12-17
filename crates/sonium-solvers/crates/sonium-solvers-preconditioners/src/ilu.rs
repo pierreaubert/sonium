@@ -962,11 +962,13 @@ impl<T: ComplexField> IluPreconditioner<T> {
     }
 
     /// Borrow the canonical ILU(0) factors (device upload path).
+    #[allow(dead_code)]
     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
         &self.factors
     }
 
     /// Borrow the fill-reducing permutation, if one was applied.
+    #[allow(dead_code)]
     pub(crate) fn permutation(&self) -> Option<&[usize]> {
         self.perm.as_deref()
     }

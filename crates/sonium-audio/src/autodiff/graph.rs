@@ -105,9 +105,7 @@ impl<T: Scalar> Graph<T> {
         inputs: &[(NodeId, DiffTensor<T>)],
         output_id: NodeId,
     ) -> Result<DiffTensor<T>, AutodiffError> {
-        for slot in &mut self.activations {
-            *slot = None;
-        }
+        self.activations.fill(None);
         for (id, tensor) in inputs {
             self.activations[id.0] = Some(tensor.clone());
         }

@@ -2041,7 +2041,7 @@ fn make_status_from_relative<T: DeviceScalar>(
 }
 
 // Two-pass block orthogonalization with only the small R factor on the host.
-#[expect(
+#[allow(
     clippy::too_many_arguments,
     reason = "explicit disjoint device scratch and QR shape"
 )]

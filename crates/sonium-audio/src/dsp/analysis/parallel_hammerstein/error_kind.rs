@@ -82,7 +82,7 @@ pub(super) fn compute_order_scales(
     Ok(scales)
 }
 
-#[expect(
+#[allow(
     clippy::too_many_arguments,
     reason = "the explicit dense design dimensions are checked before filling a single allocation"
 )]

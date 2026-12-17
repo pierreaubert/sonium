@@ -12,6 +12,7 @@
 #![warn(missing_docs)]
 #![warn(clippy::all)]
 #![allow(clippy::too_many_arguments)] // Scientific code often has many parameters
+#![allow(clippy::needless_range_loop)] // Assembly loops index several arrays by the same loop variable
 
 // pub mod analytical; // Removed - use sonium_wave::analytical instead
 pub mod core;

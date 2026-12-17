@@ -391,6 +391,7 @@ impl<T: BasisCache> SvFilter<T> {
 
     /// Build complex coefficients and physical parameter derivatives for the
     /// current parameters.
+    #[allow(clippy::unnecessary_wraps)]
     fn build_coeffs_and_grads(
         &self,
     ) -> Result<
