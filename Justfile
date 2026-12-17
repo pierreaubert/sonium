@@ -55,6 +55,40 @@ ntest threads="num-cpus":
 test-crate crate:
     {{cargo}} test -p {{crate}} --release
 
+# T1 nightly deep tier for one crate (20261217-testing.md §2/§5 Phase 0):
+# runs only the proptest/fuzz-replay binaries (nextest t1 profile) with
+# PROPTEST_CASES raised. T0 defaults are unchanged when the env var is
+# unset. Example: just test-deep sonium-topology 16384
+[group('test')]
+test-deep crate cases="16384":
+    PROPTEST_CASES={{cases}} RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-8}" {{cargo}} nextest run --profile t1 --release --no-fail-fast -p {{crate}}
+
+# T2 weekly soak for one crate: same selection (t2 profile), higher cases.
+[group('test')]
+test-soak crate cases="65536":
+    PROPTEST_CASES={{cases}} RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-8}" {{cargo}} nextest run --profile t2 --release --no-fail-fast -p {{crate}}
+
+# Run one cargo-fuzz target for `minutes` (T1/T2 deep tier). Hosts without
+# cargo-fuzz or crates without a fuzz/ project print a skip and succeed.
+# Example: just fuzz-deep sonium-fft fft_planner 10
+[group('test')]
+fuzz-deep crate target minutes="10":
+    #!/usr/bin/env bash
+    set -uo pipefail
+    if ! cargo fuzz --version >/dev/null 2>&1; then
+        echo "fuzz-deep: cargo-fuzz not installed; skipping {{crate}}/{{target}}"
+        exit 0
+    fi
+    if [ ! -f "crates/{{crate}}/fuzz/Cargo.toml" ] && [ ! -f "crates/{{crate}}/Cargo.toml" ]; then
+        echo "fuzz-deep: no fuzz project for {{crate}}; skipping"
+        exit 0
+    fi
+    if [ ! -d "crates/{{crate}}/fuzz" ]; then
+        echo "fuzz-deep: crates/{{crate}}/fuzz not found; skipping {{target}}"
+        exit 0
+    fi
+    cd "crates/{{crate}}" && cargo fuzz run {{target}} -- -max_total_time=$(( {{minutes}} * 60 ))
+
 # --- Applications ---
 
 [group('run')]

@@ -5,6 +5,10 @@ use sha2::{Digest, Sha256};
 pub mod golden;
 #[cfg(feature = "numerics")]
 pub mod numeric;
+#[cfg(feature = "proptest-support")]
+pub mod proptest_support;
+#[cfg(feature = "proptest-support")]
+pub use proptest_support::{CASES_ENV, case_count, cases};
 pub mod result;
 pub mod subprocess;
 pub mod validation;

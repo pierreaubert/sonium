@@ -28,7 +28,7 @@ fn sampled(bytes: &[u8], index: usize) -> f64 {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(256))]
+    #![proptest_config(sonium_qa_support::cases(256))]
 
     /// relative_error must be scale-invariant for c > 0 and exactly zero on
     /// identity; the priority-1 probe (tiny nonzero deviation against an

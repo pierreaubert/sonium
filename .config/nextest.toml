@@ -21,3 +21,20 @@ test(test_free_field_point_source_tracks_greens_function_across_band)
 '''
 threads-required = 8
 priority = 100
+
+# T1 nightly deep tier (20261217-testing.md §2): only the proptest and
+# deterministic fuzz-replay binaries; case counts scale via PROPTEST_CASES
+# (set by `just test-deep`), not by editing test sources.
+[profile.t1]
+test-threads = "num-cpus"
+fail-fast = false
+slow-timeout = "300s"
+default-filter = "binary(/^(metamorphic_proptests|fuzz_regression|proptest.*|property_tests)$/)"
+
+# T2 weekly soak: same selection as t1, longer per-test timeout; recipes
+# raise PROPTEST_CASES further.
+[profile.t2]
+test-threads = "num-cpus"
+fail-fast = false
+slow-timeout = "1800s"
+default-filter = "binary(/^(metamorphic_proptests|fuzz_regression|proptest.*|property_tests)$/)"

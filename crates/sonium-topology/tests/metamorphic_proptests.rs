@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use sonium_topology::{affinity, bandwidth};
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1024))]
+    #![proptest_config(sonium_qa_support::cases(1024))]
 
     /// `pinned_cpu(index)` is deterministic, periodic modulo `packed_cpus().len()`,
     /// and always returns a member of `packed_cpus()`.
