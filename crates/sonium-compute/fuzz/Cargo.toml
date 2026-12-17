@@ -9,6 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
 num-complex = "0.4"
 sonium-compute = { path = ".." }
 
@@ -42,3 +43,10 @@ bench = false
 
 [workspace]
 members = ["."]
+
+[[bin]]
+name = "checked_views_structured"
+path = "fuzz_targets/checked_views_structured.rs"
+test = false
+doc = false
+bench = false

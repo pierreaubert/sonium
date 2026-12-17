@@ -9,6 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
 sonium-solvers = { path = ".." }
 
 [[bin]]
@@ -34,3 +35,10 @@ bench = false
 
 [workspace]
 members = ["."]
+
+[[bin]]
+name = "checked_csr_structured"
+path = "fuzz_targets/checked_csr_structured.rs"
+test = false
+doc = false
+bench = false

@@ -9,6 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
 meshlang-parser = { path = ".." }
 
 [[bin]]
@@ -27,3 +28,10 @@ bench = false
 
 [workspace]
 members = ["."]
+
+[[bin]]
+name = "parse_mutation_structured"
+path = "fuzz_targets/parse_mutation_structured.rs"
+test = false
+doc = false
+bench = false

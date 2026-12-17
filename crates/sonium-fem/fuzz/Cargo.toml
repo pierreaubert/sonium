@@ -1,0 +1,23 @@
+[package]
+name = "sonium-fem-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+sonium-fem = { path = ".." }
+
+[[bin]]
+name = "checked_shape"
+path = "fuzz_targets/checked_shape.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

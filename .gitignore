@@ -140,3 +140,6 @@ CTAGS
 /output
 /viz_output
 /data_tests
+
+# cargo-fuzz build dirs in per-crate fuzz projects
+crates/**/fuzz/target/
